@@ -1,0 +1,1620 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlas Drive Studio</title>
+<style>
+:root{
+  color-scheme:light;
+  --ink:#172033;--ink2:#42506a;--muted:#667085;--faint:#98a2b3;
+  --line:#e3e8f0;--line2:#d5dce8;
+  --bg:#f4f7fb;--panel:#ffffff;--glass:rgba(255,255,255,.74);
+  --blue:#2463eb;--blue2:#4f86f7;--blue-soft:#eaf1ff;--blue-ink:#1d4fc4;
+  --green:#13845b;--green-soft:#e6f6ee;
+  --amber:#a86a00;--amber-soft:#fff6e0;
+  --red:#bf3434;--red-soft:#fdeceb;
+  --mono:"Cascadia Mono","Cascadia Code",Consolas,"SF Mono",Menlo,monospace;
+  --sans:Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+  --radius:14px;
+  --shadow:0 10px 30px rgba(24,45,76,.07);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;font-family:var(--sans);color:var(--ink);font-size:14px;line-height:1.45;overflow:hidden;
+  background:radial-gradient(circle at 8% 0%,#e3eeff 0,transparent 34%),radial-gradient(circle at 98% 4%,#fff0df 0,transparent 28%),var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+svg.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.ic.fill{fill:currentColor;stroke:none}
+#app{height:100vh;display:grid;grid-template-rows:54px minmax(0,1fr)}
+
+/* top bar */
+.topbar{display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--line);z-index:30}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;font-size:15px;white-space:nowrap}
+.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(145deg,#6ba5ff,#285be0);display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;box-shadow:0 5px 14px #2860cf33}
+.spacer{flex:1}
+.pills{display:flex;gap:8px;align-items:center;min-width:0;flex-wrap:nowrap}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:600;color:var(--ink2);cursor:default;white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis}
+button.pill{cursor:pointer}
+button.pill:hover{border-color:var(--line2);background:#f8fafd}
+.dot{width:8px;height:8px;border-radius:50%;background:#b4bdcb;flex:none}
+.dot.good{background:#1aa36f}.dot.bad{background:#d24a4a}.dot.warn{background:#e5a12d}.dot.busy{background:var(--blue2);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.iconbtn{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--ink2);cursor:pointer}
+.iconbtn:hover{background:#edf2fa}
+.iconbtn.active{background:var(--blue-soft);color:var(--blue-ink)}
+
+/* body layout */
+.main{display:grid;grid-template-columns:54px 320px minmax(0,1fr);min-height:0}
+.rail{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;border-right:1px solid var(--line);background:rgba(255,255,255,.5)}
+.railbtn{width:40px;height:40px;border-radius:12px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;position:relative}
+.railbtn svg{width:19px;height:19px}
+.railbtn:hover{background:#edf2fa;color:var(--ink2)}
+.railbtn.active{background:var(--blue-soft);color:var(--blue-ink)}
+.railbtn .tip{position:absolute;left:46px;top:50%;transform:translateY(-50%);background:#1f2a40;color:#fff;font-size:12px;padding:4px 8px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;z-index:50}
+.railbtn:hover .tip{opacity:1}
+.side{min-width:0;min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line);background:rgba(255,255,255,.62);overflow:hidden}
+.side.collapsed{display:none}
+.main.nopanel{grid-template-columns:54px 0 minmax(0,1fr)}
+.sidehead{padding:14px 16px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sidehead h2{margin:0;font-size:12px;letter-spacing:.11em;text-transform:uppercase;color:#54709d;font-weight:800}
+.sidebody{flex:1;min-height:0;overflow:auto;padding:4px 14px 18px}
+.section{margin:0 0 16px}
+.section h3{margin:0 0 7px;font-size:12.5px;color:var(--ink2);font-weight:700}
+.hint{color:var(--muted);font-size:12.5px;line-height:1.5;margin:0 0 10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:13px;box-shadow:var(--shadow);margin:0 0 12px}
+.note{border-radius:11px;padding:10px 12px;font-size:12.5px;line-height:1.5;margin:0 0 12px;border:1px solid}
+.note.warn{background:var(--amber-soft);border-color:#f2dfab;color:#71521b}
+.note.bad{background:var(--red-soft);border-color:#f3c5c2;color:#8a2626}
+.note.good{background:var(--green-soft);border-color:#bfe5d3;color:#0e6244}
+.note.info{background:var(--blue-soft);border-color:#cfdffc;color:#25478f}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:10px;background:var(--blue);color:#fff;font-weight:700;font-size:13px;padding:7px 13px;cursor:pointer;box-shadow:0 4px 12px #2463eb26;transition:transform .08s,background .12s,box-shadow .12s;white-space:nowrap}
+.btn:hover{background:#1d56d6}
+.btn:active{transform:translateY(1px)}
+.btn.secondary{background:#fff;color:#24324b;border-color:var(--line2);box-shadow:none}
+.btn.secondary:hover{background:#f3f6fb}
+.btn.danger{background:var(--red)}
+.btn.ghost{background:transparent;color:var(--ink2);border-color:transparent;box-shadow:none}
+.btn.ghost:hover{background:#edf2fa}
+.btn.sm{padding:5px 10px;font-size:12.5px;border-radius:9px}
+.btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:12.5px;margin:0 0 10px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.seg{display:flex;background:#edf1f8;border-radius:10px;padding:3px;gap:3px;margin:0 0 10px}
+.seg button{flex:1;border:0;background:transparent;border-radius:8px;padding:6px 8px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer}
+.seg button.on{background:#fff;color:var(--blue-ink);box-shadow:0 1px 4px rgba(24,45,76,.12)}
+.crumbs{display:flex;flex-wrap:wrap;gap:2px;align-items:center;font-size:12.5px;margin:0 0 8px;color:var(--muted)}
+.crumbs button{border:0;background:transparent;color:var(--blue-ink);cursor:pointer;padding:2px 4px;border-radius:6px;font-weight:600}
+.crumbs button:hover{background:var(--blue-soft)}
+.files{display:flex;flex-direction:column;gap:2px}
+.frow{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.frow:hover{background:#f0f4fb}
+.frow .fi{color:#6c86b5}.frow.dir .fi{color:#e0a43a}
+.frow .fmain{min-width:0;flex:1}
+.frow .fname{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow .fmeta{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow .fact{opacity:0}.frow:hover .fact,.frow:focus-within .fact{opacity:1}
+.frow.big .fname{color:var(--muted)}
+.empty{color:var(--muted);font-size:12.5px;padding:14px 4px;text-align:center}
+.badge{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:6px;vertical-align:middle}
+.badge.drive{background:var(--green-soft);color:var(--green)}
+.badge.virt{background:var(--amber-soft);color:var(--amber)}
+.badge.none{background:#eef1f6;color:var(--muted)}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;font-size:13px}
+.field small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.field input[type=number]{width:70px;padding:5px 7px;border:1px solid var(--line2);border-radius:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.chip{border:1px solid var(--line2);background:#fff;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:600;color:var(--ink2);cursor:pointer}
+.chip:hover{background:var(--blue-soft);border-color:#b9cff8;color:var(--blue-ink)}
+input.text{width:100%;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:#fff;outline:none}
+input.text:focus{border-color:var(--blue2);box-shadow:0 0 0 3px #4f86f726}
+.pkglist{font-size:12.5px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.pkglist div{display:flex;justify-content:space-between;gap:8px;padding:5px 10px;border-bottom:1px solid #f0f3f8}
+.pkglist div:last-child{border-bottom:0}.pkglist span:last-child{color:var(--muted)}
+.switch{position:relative;width:38px;height:22px;flex:none}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch i{position:absolute;inset:0;background:#cdd5e2;border-radius:99px;transition:background .15s;cursor:pointer}
+.switch i:before{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch input:checked+i{background:var(--blue)}
+.switch input:checked+i:before{transform:translateX(16px)}
+.switch input:focus-visible+i{box-shadow:0 0 0 3px #4f86f740}
+
+/* workbench */
+.work{min-width:0;min-height:0;display:flex;flex-direction:column;position:relative}
+.banner{display:none;align-items:center;gap:10px;padding:9px 14px;font-size:13px;border-bottom:1px solid;flex-wrap:wrap}
+.banner.show{display:flex}
+.banner.bad{background:var(--red-soft);border-color:#f3c5c2;color:#8a2626}
+.banner.warn{background:var(--amber-soft);border-color:#f2dfab;color:#71521b}
+.tabs{display:flex;align-items:flex-end;gap:4px;padding:8px 12px 0;overflow-x:auto;scrollbar-width:thin;min-height:44px}
+.tab{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 13px;border:1px solid var(--line);border-bottom:0;border-radius:11px 11px 0 0;background:rgba(255,255,255,.55);cursor:pointer;font-weight:600;font-size:13px;color:var(--ink2);white-space:nowrap;max-width:230px}
+.tab:hover{background:rgba(255,255,255,.9)}
+.tab.active{background:#fff;color:var(--ink);box-shadow:0 -2px 10px rgba(24,45,76,.05)}
+.tab .tname{overflow:hidden;text-overflow:ellipsis}
+.tab .dirty{width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none}
+.tab .x{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;border:0;background:transparent;color:var(--faint);cursor:pointer;padding:0}
+.tab .x:hover{background:#e8edf6;color:var(--ink)}
+.tab .x svg{width:12px;height:12px}
+.newtab{margin-bottom:4px}
+.toolbar{display:flex;align-items:center;gap:8px;padding:9px 12px;background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.toolbar .sep{width:1px;height:22px;background:var(--line);margin:0 3px}
+.where{display:flex;align-items:center;gap:8px;padding:6px 14px;font-size:12.5px;color:var(--muted);background:#fbfcfe;border-bottom:1px solid var(--line);min-height:31px;flex-wrap:wrap}
+.where .path{font-family:var(--mono);color:var(--ink2);overflow-wrap:anywhere}
+.editorwrap{flex:1;min-height:80px;display:flex;background:#fff;position:relative;overflow:hidden}
+.gutter{width:52px;flex:none;overflow:hidden;background:#fafbfd;border-right:1px solid var(--line);position:relative}
+.gutter pre{margin:0;padding:12px 10px 12px 0;text-align:right;color:#a3aec2;font:var(--editor-size,14px)/1.6 var(--mono);white-space:pre;position:absolute;left:0;right:0;top:0}
+.gutter pre b{display:block;font-weight:400;padding-right:0}
+.gutter pre b.err{color:#fff;background:var(--red);border-radius:4px 0 0 4px;font-weight:700}
+.editor{flex:1;position:relative;min-width:0;overflow:hidden}
+.editor pre.hl,.editor textarea{margin:0;padding:12px 14px;border:0;font:var(--editor-size,14px)/1.6 var(--mono);tab-size:4;-moz-tab-size:4;white-space:pre;letter-spacing:0;word-spacing:0}
+.editor pre.hl{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:#1e293b}
+.editor pre.hl code{display:block;font:inherit;will-change:transform}
+.editor textarea{position:absolute;inset:0;width:100%;height:100%;resize:none;overflow:auto;background:transparent;color:transparent;caret-color:#1d4fc4;outline:none}
+.editor textarea::selection{background:rgba(79,134,247,.28);color:transparent}
+.editor textarea:disabled{cursor:default}
+.tk-kw{color:#a626a4;font-weight:600}.tk-bi{color:#0b7285}.tk-str{color:#1b7a3e}.tk-num{color:#c2410c}.tk-cm{color:#8793a8;font-style:italic}.tk-dec{color:#b45309}.tk-fn{color:#1d4fc4;font-weight:600}.tk-const{color:#c2410c;font-weight:600}
+.noeditor{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:20px}
+
+/* bottom panel */
+.splitter{height:6px;cursor:ns-resize;background:transparent;margin-top:-3px;position:relative;z-index:5;flex:none}
+.splitter:after{content:"";position:absolute;left:0;right:0;top:2px;height:1px;background:var(--line)}
+.splitter:hover:after{background:var(--blue2);height:2px;top:2px}
+.bottom{flex:none;height:var(--bh,250px);min-height:90px;display:flex;flex-direction:column;background:#fff}
+.bhead{display:flex;align-items:center;gap:4px;padding:6px 10px;border-bottom:1px solid var(--line);background:#fbfcfe;flex-wrap:wrap}
+.btab{border:0;background:transparent;padding:5px 11px;border-radius:9px;font-weight:700;font-size:12.5px;color:var(--muted);cursor:pointer}
+.btab:hover{background:#edf2fa}.btab.on{background:var(--blue-soft);color:var(--blue-ink)}
+.btab .cnt{display:inline-block;min-width:17px;text-align:center;background:var(--red);color:#fff;border-radius:99px;font-size:10.5px;padding:0 5px;margin-left:5px}
+.runstate{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:99px;margin-left:8px}
+.runstate.idle{background:#eef1f6;color:var(--muted)}.runstate.busy{background:var(--blue-soft);color:var(--blue-ink)}.runstate.ok{background:var(--green-soft);color:var(--green)}.runstate.fail{background:var(--red-soft);color:var(--red)}
+.term{flex:1;min-height:0;overflow:auto;padding:10px 14px;font:12.5px/1.55 var(--mono);background:#fff}
+.ln{white-space:pre-wrap;overflow-wrap:anywhere;padding:1px 0 1px 10px;border-left:3px solid transparent}
+.ln .ts{color:var(--faint);margin-right:9px;user-select:none}
+.ln.k-out{color:#1e293b}
+.ln.k-err{color:#b42318;background:#fff5f4;border-left-color:#e5857d}
+.ln.k-bad{color:#b42318;font-weight:700;border-left-color:#d24a4a;background:#fff5f4}
+.ln.k-ok{color:#0e6244;font-weight:700;border-left-color:#1aa36f}
+.ln.k-info,.ln.k-pkg{color:#667085;border-left-color:#cfd7e6}
+.ln.k-warn{color:#8a5a00;background:#fffaf0;border-left-color:#e5a12d}
+.ln.k-sync{color:#1d4fc4;border-left-color:#7da6f7}
+.ln.k-run{color:#172033;font-weight:800;margin-top:8px;border-left-color:var(--blue);background:#f3f7ff}
+.term .none{color:var(--faint)}
+
+/* modal + toast */
+.overlay{position:fixed;inset:0;background:rgba(23,32,51,.34);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:100;padding:16px;animation:fade .12s}
+@keyframes fade{from{opacity:0}}
+.modal{background:#fff;border-radius:18px;box-shadow:0 24px 70px rgba(20,35,65,.28);width:min(480px,100%);max-height:90vh;overflow:auto;padding:22px;animation:pop .14s}
+@keyframes pop{from{transform:translateY(8px) scale(.98);opacity:0}}
+.modal h3{margin:0 0 10px;font-size:17px;letter-spacing:-.02em}
+.modal .mbody{color:var(--ink2);font-size:13.5px;line-height:1.55;white-space:pre-wrap}
+.modal .mbody ul{margin:6px 0 0;padding-left:18px}
+.modal .err{color:var(--red);font-size:12.5px;min-height:18px;margin-top:4px}
+.modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+.modal label.lbl{display:block;font-weight:700;font-size:12.5px;margin:0 0 5px;color:var(--ink2)}
+.radio{display:flex;gap:9px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:11px;margin:7px 0;cursor:pointer;font-size:13px}
+.radio input{margin-top:3px}
+.radio.sel{border-color:#b9cff8;background:var(--blue-soft)}
+.radio small{display:block;color:var(--muted);font-size:12px}
+.toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:120;pointer-events:none}
+.toast{background:#1f2a40;color:#fff;padding:10px 14px;border-radius:12px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:360px;animation:pop .16s}
+.toast.bad{background:#a82a2a}.toast.good{background:#0f6b4a}
+
+/* narrow screens */
+@media(max-width:900px){
+  .main{grid-template-columns:54px minmax(0,1fr)}
+  .main.nopanel{grid-template-columns:54px minmax(0,1fr)}
+  .side{position:absolute;left:54px;top:54px;bottom:0;width:min(330px,calc(100vw - 54px));z-index:40;box-shadow:12px 0 40px rgba(24,45,76,.16);background:rgba(255,255,255,.97)}
+  .brand span.bn{display:none}
+  .pill{max-width:150px}
+}
+@media(max-width:560px){#pyPill .lbl-long,.pill .lbl-long{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><div class="logo">A</div><span class="bn">Atlas Drive Studio</span></div>
+    <div class="spacer"></div>
+    <div class="pills">
+      <button class="pill" id="pyPill" title="Python status"><span class="dot" id="pyDot"></span><span id="pyText">Python</span></button>
+      <button class="pill" id="drivePill" title="Drive status — click for workspace details"><span class="dot" id="driveDot"></span><span id="driveText">No drive</span></button>
+      <button class="iconbtn" id="settingsBtn" title="Settings" aria-label="Settings"></button>
+    </div>
+  </header>
+  <div class="main" id="main">
+    <nav class="rail" id="rail" aria-label="Sidebar"></nav>
+    <aside class="side" id="side"><div class="sidehead"><h2 id="sideTitle"></h2><span id="sideHeadExtra"></span></div><div class="sidebody" id="sideBody"></div></aside>
+    <section class="work">
+      <div class="banner bad" id="banner"></div>
+      <div class="tabs" id="tabs"></div>
+      <div class="toolbar" id="toolbar"></div>
+      <div class="where" id="where"></div>
+      <div class="editorwrap" id="editorWrap">
+        <div class="gutter" id="gutter"><pre id="gutterPre"></pre></div>
+        <div class="editor" id="editor">
+          <pre class="hl" id="hl" aria-hidden="true"><code id="hlCode"></code></pre>
+          <textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code editor"></textarea>
+        </div>
+        <div class="noeditor" id="noEditor" hidden><div><b>No file open</b><br><span style="font-size:13px">Create a new file or open one from the Explorer.</span></div></div>
+      </div>
+      <div class="splitter" id="splitter" title="Drag to resize"></div>
+      <div class="bottom" id="bottom">
+        <div class="bhead" id="bhead"></div>
+        <div class="term" id="term" role="log" aria-live="polite"></div>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="toasts" id="toasts"></div>
+<input type="file" id="openInput" hidden accept=".py,.txt,.md,.json,.csv,.cfg,.ini,.toml,.yaml,.yml,.html,.css,.js,.xml,.log,text/*">
+
+<script>
+(() => {
+'use strict';
+
+/* ============================================================
+   Constants
+   ============================================================ */
+const PYODIDE_VERSION = "314.0.7";                       // same release proven in atlas_browser_test.html
+const INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+const WS = "/workspace";                                  // mount point for the physical folder
+const VS = "/home/pyodide";                               // browser-only virtual storage
+const MAX_EDIT_BYTES = 512 * 1024;
+const MAX_HIGHLIGHT_CHARS = 150 * 1024;
+const PREFLIGHT_MAX_ITEMS = 1500;
+const PREFLIGHT_MAX_BYTES = 300 * 1024 * 1024;
+const DRAFT_KEY = "atlas.drafts.v1";
+
+const $ = id => document.getElementById(id);
+
+/* ============================================================
+   Small helpers
+   ============================================================ */
+const ICONS = {
+  folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+  code:'<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
+  package:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  drive:'<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M5 13l2.5-8h9L19 13"/><path d="M7 16.5h.01M10 16.5h.01"/>',
+  sliders:'<path d="M4 6h8M18 6h2M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="15" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>',
+  play:'<path d="M7 4.5l12 7.5-12 7.5z"/>',
+  save:'<path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  refresh:'<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>',
+  pencil:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  up:'<path d="M12 19V5M6 11l6-6 6 6"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  folderplus:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/>',
+  fileplus:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/>',
+  download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  upload:'<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
+  sync:'<path d="M17 3l4 4-4 4M21 7H8a4 4 0 0 0-4 4M7 21l-4-4 4-4M3 17h13a4 4 0 0 0 4-4"/>',
+  trash:'<path d="M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'
+};
+function icon(name, cls){ return `<svg class="ic ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]||''}</svg>`; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  if(attrs) for(const [k,v] of Object.entries(attrs)){
+    if(v===undefined||v===null||v===false) continue;
+    if(k==='class') el.className=v;
+    else if(k==='html') el.innerHTML=v;
+    else if(k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if(k==='checked'||k==='disabled'||k==='value'||k==='hidden') el[k]=v;
+    else el.setAttribute(k, v===true?'':v);
+  }
+  for(const kid of kids.flat()){ if(kid===null||kid===undefined||kid===false) continue; el.append(kid.nodeType?kid:document.createTextNode(kid)); }
+  return el;
+}
+function btn(label, opts={}){
+  const b = h('button',{class:'btn '+(opts.kind||''), title:opts.title, disabled:opts.disabled, type:'button', onclick:opts.onclick});
+  b.innerHTML = (opts.icon?icon(opts.icon):'') + `<span>${esc(label)}</span>`;
+  return b;
+}
+function fmtSize(n){ if(n==null) return ''; if(n<1024) return n+' B'; if(n<1048576) return (n/1024).toFixed(n<10240?1:0)+' KB'; return (n/1048576).toFixed(1)+' MB'; }
+function fmtDate(d){ try{ return d.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}); }catch{ return String(d); } }
+function fmtTime(d){ return d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+function basename(p){ return p.slice(p.lastIndexOf('/')+1); }
+function dirname(p){ const i=p.lastIndexOf('/'); return i<=0?'/':p.slice(0,i); }
+function joinPath(a,b){ return (a.endsWith('/')?a.slice(0,-1):a)+'/'+b; }
+function escapeRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const nextFrame = () => new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+
+function toast(msg, kind){
+  const t = h('div',{class:'toast '+(kind||'')}, msg);
+  $('toasts').append(t); setTimeout(()=>t.remove(), kind==='bad'?7000:3800);
+}
+
+/* ============================================================
+   State
+   ============================================================ */
+const DEFAULT_SETTINGS = { autoSync:true, warnEveryRun:false, fontSize:14, showHidden:false, rememberFolder:true };
+const S = {
+  py:null, pyState:'idle', pyVersion:'', pyError:'',
+  drives:[], driveSeq:1, activeDriveId:null,   // each: {id,name,folderName,mountPath,handle,nativeFS,driveState,syncState,lastSync,lastSyncError,warned}
+  remembered:[],                                // [{name, handle}] loaded from IndexedDB
+  tabs:[], activeId:null, tabSeq:1,
+  panel:'explorer', panelOpen:true,
+  explorer:{root:WS, cwd:WS},
+  settings:{...DEFAULT_SETTINGS},
+  log:[], logTab:'terminal', errCount:0,
+  run:{state:'idle', text:'Ready', n:0},
+  errorLine:null,
+  packages:[], pkgBusy:false,
+  fsaSupported: typeof window.showDirectoryPicker === 'function',
+  // summaries over all connected folders
+  get mounted(){ return this.drives.length>0; },
+  get driveName(){ return this.drives.length===1 ? this.drives[0].name : this.drives.length+' folders'; },
+  get driveState(){ if(!this.drives.length) return 'none'; const bad=this.drives.find(d=>d.driveState!=='connected'); return bad?bad.driveState:'connected'; },
+  get syncState(){ if(!this.drives.length) return 'none'; for(const k of ['failed','syncing','pending']) if(this.drives.some(d=>d.syncState===k)) return k; return 'synced'; }
+};
+
+/* ============================================================
+   IndexedDB (settings + remembered folder handle) — all optional
+   ============================================================ */
+const idb = {
+  db:null,
+  async open(){
+    if(this.db) return this.db;
+    this.db = await new Promise((res,rej)=>{
+      const r = indexedDB.open('atlas-drive-studio',1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    return this.db;
+  },
+  async get(k){ const db=await this.open(); return new Promise((res,rej)=>{ const q=db.transaction('kv').objectStore('kv').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); },
+  async set(k,v){ const db=await this.open(); return new Promise((res,rej)=>{ const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(v,k); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); }); },
+  async del(k){ const db=await this.open(); return new Promise((res,rej)=>{ const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); }); }
+};
+async function saveSettings(){ try{ await idb.set('settings', S.settings); }catch{} }
+
+/* ============================================================
+   Terminal / log
+   ============================================================ */
+const LOG_FILTERS = {
+  terminal:()=>true,
+  output:e=>e.kind==='out'||e.kind==='run'||e.kind==='ok',
+  errors:e=>e.kind==='err'||e.kind==='bad',
+  sync:e=>e.kind==='sync'
+};
+function log(kind, text){
+  const e = {kind, text:String(text), t:new Date()};
+  S.log.push(e);
+  if(kind==='err'||kind==='bad') S.errCount++;
+  if(S.log.length>3000){ S.log.splice(0,600); renderLog(); }
+  else appendLogLine(e);
+  if(kind==='err'||kind==='bad') renderBottomHead();
+}
+function logLineEl(e){
+  const showTs = e.kind!=='out' && e.kind!=='err';
+  const d = h('div',{class:'ln k-'+e.kind});
+  if(showTs) d.append(h('span',{class:'ts'}, fmtTime(e.t)));
+  d.append(document.createTextNode(e.text));
+  return d;
+}
+function appendLogLine(e){
+  if(!LOG_FILTERS[S.logTab](e)) return;
+  const term = $('term');
+  const stick = term.scrollHeight - term.scrollTop - term.clientHeight < 40;
+  const none = term.querySelector('.none'); if(none) none.remove();
+  term.append(logLineEl(e));
+  if(stick) term.scrollTop = term.scrollHeight;
+}
+function renderLog(){
+  const term = $('term'); term.textContent='';
+  const items = S.log.filter(LOG_FILTERS[S.logTab]);
+  if(!items.length){
+    const msg = {terminal:'Nothing has run yet. Write some Python and press Run (Ctrl+Enter).',output:'No program output yet.',errors:'No errors.',sync:'No drive synchronisation messages yet.'}[S.logTab];
+    term.append(h('div',{class:'none'}, msg));
+  } else for(const e of items) term.append(logLineEl(e));
+  term.scrollTop = term.scrollHeight;
+}
+function renderBottomHead(){
+  const head = $('bhead'); head.textContent='';
+  for(const [id,label] of [['terminal','Terminal'],['output','Output'],['errors','Errors'],['sync','Synchronisation']]){
+    const b = h('button',{class:'btab'+(S.logTab===id?' on':''), type:'button', onclick:()=>{S.logTab=id;renderBottomHead();renderLog();}}, label);
+    if(id==='errors' && S.errCount) b.append(h('span',{class:'cnt'}, String(S.errCount)));
+    head.append(b);
+  }
+  head.append(h('span',{class:'runstate '+S.run.state, id:'runstate'}, S.run.text));
+  head.append(h('span',{class:'spacer'}));
+  head.append(btn('Copy',{kind:'ghost sm',onclick:copyLog,title:'Copy the visible text'}));
+  head.append(btn('Clear',{kind:'ghost sm',onclick:clearLog,title:'Clear the terminal'}));
+}
+function clearLog(){ S.log=[]; S.errCount=0; S.errorLine=null; renderBottomHead(); renderLog(); renderGutterAndHighlight(); }
+async function copyLog(){
+  const text = S.log.filter(LOG_FILTERS[S.logTab]).map(e=>e.text).join('\n');
+  try{ await navigator.clipboard.writeText(text); toast('Copied.'); }catch{ toast('Could not copy (browser blocked clipboard access).','bad'); }
+}
+function setRun(state, text){ S.run={...S.run,state,text}; const el=$('runstate'); if(el){ el.className='runstate '+state; el.textContent=text; } }
+
+/* ============================================================
+   Modals
+   ============================================================ */
+function showModal(title, content, buttons, opts={}){
+  return new Promise(resolve => {
+    const overlay = h('div',{class:'overlay'});
+    const box = h('div',{class:'modal', role:'dialog','aria-modal':'true','aria-label':title}, h('h3',null,title), content);
+    const acts = h('div',{class:'acts'});
+    let done=false;
+    const close = v => { if(done) return; done=true; document.removeEventListener('keydown',onKey,true); overlay.remove(); resolve(v); };
+    for(const b of buttons){
+      const el = btn(b.label,{kind:b.kind,onclick:()=>{ if(b.validate && !b.validate()) return; close(b.value); }});
+      el.dataset.primary = b.primary?'1':'';
+      acts.append(el);
+    }
+    box.append(acts); overlay.append(box);
+    overlay.addEventListener('mousedown', e => { if(e.target===overlay && !opts.sticky) close(buttons.find(b=>b.cancel)?.value ?? null); });
+    function onKey(e){
+      if(e.key==='Escape'){ e.stopPropagation(); close(buttons.find(b=>b.cancel)?.value ?? null); }
+      else if(e.key==='Enter' && !(e.target instanceof HTMLButtonElement) && !(e.target instanceof HTMLTextAreaElement)){
+        const p = acts.querySelector('[data-primary="1"]'); if(p){ e.preventDefault(); p.click(); }
+      }
+    }
+    document.addEventListener('keydown', onKey, true);
+    document.body.append(overlay);
+    const first = box.querySelector('input[type=text]') || acts.querySelector('[data-primary="1"]') || acts.querySelector('button');
+    first?.focus(); if(first?.select) first.select();
+  });
+}
+async function confirmDialog({title, body, confirmText='OK', cancelText='Cancel', danger=false, details}){
+  const c = h('div',{class:'mbody'}, body);
+  if(details){ c.append(h('ul',null, details.map(d=>h('li',null,d)))); }
+  const r = await showModal(title, c, [
+    {label:cancelText, kind:'secondary', value:false, cancel:true},
+    {label:confirmText, kind:danger?'danger':'', value:true, primary:true}
+  ]);
+  return r===true;
+}
+async function promptName({title, label, value='', validate, confirmText='OK', note}){
+  const input = h('input',{type:'text',class:'text',value,spellcheck:'false'});
+  const err = h('div',{class:'err'});
+  const c = h('div',null, note?h('div',{class:'mbody',style:'margin-bottom:10px'},note):null, h('label',{class:'lbl'},label), input, err);
+  const check = () => { const m = validate?validate(input.value):''; err.textContent=m||''; return !m; };
+  input.addEventListener('input', check);
+  return showModal(title, c, [
+    {label:'Cancel',kind:'secondary',value:null,cancel:true},
+    {label:confirmText,value:'ok',primary:true,validate:check}
+  ]).then(v => v==='ok' ? input.value.trim() : null);
+}
+
+/* ============================================================
+   File-name rules and filesystem helpers (Emscripten FS inside Pyodide)
+   ============================================================ */
+function validName(raw){
+  const n = raw.trim();
+  if(!n) return 'Enter a name.';
+  if(n.length>120) return 'That name is too long.';
+  if(n==='.'||n==='..') return 'That name is not allowed.';
+  if(/[<>:"/\\|?*\u0000-\u001f]/.test(n)) return 'Names cannot contain  < > : " / \\ | ? *';
+  if(/[. ]$/.test(n)) return 'Names cannot end with a dot or a space (Windows does not allow it).';
+  if(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i.test(n)) return 'That is a reserved Windows name.';
+  return '';
+}
+const fsx = () => S.py.FS;
+function fsExists(p){ try{ return fsx().analyzePath(p).exists; }catch{ return false; } }
+function fsListNames(p){ try{ return fsx().readdir(p).filter(n=>n!=='.'&&n!=='..'); }catch{ return []; } }
+function existsCI(dir, name, exceptExact){
+  const lower = name.toLowerCase();
+  return fsListNames(dir).some(n => n.toLowerCase()===lower && n!==exceptExact);
+}
+function fsEntries(dir){
+  const FS = fsx(); const out=[];
+  for(const n of fsListNames(dir)){
+    if(!S.settings.showHidden && n.startsWith('.')) continue;
+    const p = joinPath(dir,n);
+    try{
+      const st = FS.stat(p); const isDir = FS.isDir(st.mode);
+      out.push({name:n, path:p, isDir, size:isDir?null:st.size, mtime: st.mtime instanceof Date ? st.mtime : new Date(st.mtime)});
+    }catch{ out.push({name:n,path:p,isDir:false,size:null,mtime:null,broken:true}); }
+  }
+  out.sort((a,b)=> (b.isDir-a.isDir) || a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
+  return out;
+}
+function kindOf(e){
+  if(e.isDir) return 'Folder';
+  const m = /\.([^.]+)$/.exec(e.name); if(!m) return 'File';
+  const x = m[1].toLowerCase();
+  return ({py:'Python',txt:'Text',md:'Markdown',json:'JSON',csv:'CSV',html:'HTML',css:'CSS',js:'JavaScript',yaml:'YAML',yml:'YAML',toml:'TOML',ini:'Settings',cfg:'Settings',xml:'XML',log:'Log'})[x] || x.toUpperCase();
+}
+function readFileText(path){
+  const FS = fsx(); const st = FS.stat(path);
+  if(st.size > MAX_EDIT_BYTES) return {error:'toolarge', size:st.size};
+  const bytes = FS.readFile(path);
+  const probe = bytes.subarray(0, Math.min(bytes.length, 8192));
+  for(let i=0;i<probe.length;i++) if(probe[i]===0) return {error:'binary', size:st.size};
+  try{ return {text:new TextDecoder('utf-8',{fatal:true}).decode(bytes), size:st.size}; }
+  catch{ return {error:'encoding', size:st.size}; }
+}
+function driveForPath(p){ if(!p) return null; return S.drives.find(d=>p===d.mountPath||p.startsWith(d.mountPath+'/'))||null; }
+function locOf(path){ return driveForPath(path) ? 'drive' : 'virtual'; }
+
+/* ============================================================
+   Python loading
+   ============================================================ */
+const BOOT_PY = `
+import sys, os, json, importlib, importlib.metadata as _md
+def _atlas_prepare(cwd, roots):
+    for name, mod in list(sys.modules.items()):
+        f = getattr(mod, '__file__', None)
+        if isinstance(f, str) and any(f.startswith(r + '/') for r in roots):
+            sys.modules.pop(name, None)
+    importlib.invalidate_caches()
+    sys.path[:] = [p for p in sys.path if not (p.startswith('/workspace/') and p not in roots)]
+    if cwd:
+        os.chdir(cwd)
+        if cwd not in sys.path: sys.path.insert(0, cwd)
+    else:
+        os.chdir('/home/pyodide')
+def _atlas_packages():
+    seen = {}
+    for d in _md.distributions():
+        try:
+            n = d.metadata['Name']
+            if n: seen[n] = d.version
+        except Exception:
+            pass
+    return json.dumps(sorted(seen.items(), key=lambda kv: kv[0].lower()))
+def _atlas_version(name):
+    try: return _md.version(name)
+    except Exception: return None
+`;
+function loadScript(src, timeoutMs){
+  return new Promise((resolve,reject)=>{
+    const s = document.createElement('script'); s.src=src; s.id='pyodide-script';
+    const timer = setTimeout(()=>{ s.remove(); reject(new Error('Timed out while downloading '+src)); }, timeoutMs);
+    s.onload = () => { clearTimeout(timer); resolve(); };
+    s.onerror = () => { clearTimeout(timer); s.remove(); reject(new Error('Could not download Pyodide from cdn.jsdelivr.net. The internet connection may be down, or a school network filter may be blocking that website.')); };
+    document.head.append(s);
+  });
+}
+async function startPython(){
+  if(S.pyState==='loading') return;
+  S.pyState='loading'; S.pyError=''; renderStatus();
+  log('info', `Loading Python (Pyodide ${PYODIDE_VERSION}) from the official CDN… the first load can take a little while.`);
+  if(navigator.onLine===false) log('warn','Your browser reports that it is offline. Python cannot load without an internet connection.');
+  try{
+    if(!window.loadPyodide) await loadScript(INDEX_URL+'pyodide.js', 45000);
+    S.py = await window.loadPyodide({indexURL: INDEX_URL});
+    S.py.setStdout({batched: s => log('out', s)});
+    S.py.setStderr({batched: s => log('err', s)});
+    S.py.setStdin({stdin: () => { const r = window.prompt('Your program is asking for input():'); return r===null ? undefined : r; }});
+    S.py.runPython(BOOT_PY);
+    if(!fsExists(VS)) S.py.FS.mkdirTree(VS);
+    if(!fsExists(WS)) S.py.FS.mkdirTree(WS);
+    S.pyVersion = S.py.runPython('import sys; sys.version.split()[0]');
+    S.pyState='ready';
+    log('ok', `Python ${S.pyVersion} is ready (Pyodide ${PYODIDE_VERSION}).`);
+  }catch(err){
+    S.pyState='error'; S.py=null;
+    S.pyError = err?.message || String(err);
+    log('bad', 'Python did not start.\n'+S.pyError+'\n\nYou can still write code. Click "Python" at the top (or the Retry button) to try again once you are online. Your code is saved in this browser as a draft.');
+  }
+  renderStatus(); renderBanner(); renderPanel(); renderToolbar();
+}
+
+/* ============================================================
+   Drives: connect, mount, sync, permission handling (several folders at once)
+   Each chosen folder is mounted at /workspace/<folder name>.
+   ============================================================ */
+function pyPrepare(cwd){
+  S.py.runPython(`_atlas_prepare(${cwd?JSON.stringify(cwd):'None'}, ${JSON.stringify(S.drives.map(d=>d.mountPath))})`);
+}
+function uniqueMountName(base){
+  const clean = (base||'folder').replace(/[<>:"/\\|?*\u0000-\u001f]/g,'_').replace(/[. ]+$/,'') || 'folder';
+  let n = clean, i = 2;
+  const taken = x => fsListNames(WS).some(e => e.toLowerCase()===x.toLowerCase());
+  while(taken(n)) n = `${clean} (${i++})`;
+  return n;
+}
+async function preflight(handle){
+  // Bounded look INSIDE the folder the user chose (never above it) to avoid mounting something enormous.
+  let items=0, bytes=0, tooMany=false;
+  const queue=[handle];
+  try{
+    while(queue.length && !tooMany){
+      const dir=queue.shift();
+      for await (const [,child] of dir.entries()){
+        items++;
+        if(items>PREFLIGHT_MAX_ITEMS){ tooMany=true; break; }
+        if(child.kind==='directory') queue.push(child);
+        else { try{ bytes += (await child.getFile()).size; }catch{} if(bytes>PREFLIGHT_MAX_BYTES){ tooMany=true; break; } }
+      }
+    }
+  }catch(e){ return {items,bytes,tooMany,error:e}; }
+  return {items,bytes,tooMany};
+}
+async function ensureWritePermission(handle, interactive){
+  let p = await handle.queryPermission({mode:'readwrite'});
+  if(p!=='granted' && interactive) p = await handle.requestPermission({mode:'readwrite'});
+  return p==='granted';
+}
+async function connectDrive(){
+  if(!S.fsaSupported){ toast('This browser cannot open folders. Use Microsoft Edge or Google Chrome.','bad'); return; }
+  if(S.pyState!=='ready'){ toast(S.pyState==='loading'?'Python is still loading — try again in a moment.':'Python is not running yet — see the Terminal.','bad'); return; }
+  let handle;
+  try{ handle = await window.showDirectoryPicker({id:'atlas-drive-studio', mode:'readwrite'}); }
+  catch(err){
+    if(err?.name==='AbortError'){ log('info','Folder selection was cancelled. Nothing was changed.'); return; }
+    log('bad','Could not open the folder picker: '+(err?.message||err)); toast('Could not open the folder picker.','bad'); return;
+  }
+  await attachHandle(handle);
+}
+async function sameEntry(a,b){ try{ return await a.isSameEntry(b); }catch{ return false; } }
+async function overlaps(a,b){
+  // true if one folder is inside the other (mounting both would make two copies of the same files)
+  try{ if(await a.resolve(b)) return true; }catch{}
+  try{ if(await b.resolve(a)) return true; }catch{}
+  return false;
+}
+async function attachHandle(handle){
+  try{
+    log('sync',`Checking permission for folder "${handle.name}"…`);
+    if(!(await ensureWritePermission(handle,true))) throw Object.assign(new Error('Read/write permission was not granted for that folder.'),{name:'NotAllowedError'});
+
+    for(const d of S.drives){
+      if(await sameEntry(d.handle,handle)){
+        d.handle=handle; d.driveState='connected'; await rememberHandle(handle);
+        log('info',`"${d.name}" is already connected — refreshed its permission.`);
+        toast(`"${d.name}" is already connected.`);
+        renderAll(); await syncDrive(d,'reconnect'); return;
+      }
+    }
+    for(const d of S.drives){
+      if(await overlaps(d.handle,handle)){
+        throw new Error(`"${handle.name}" overlaps the connected folder "${d.name}" (one is inside the other). Two copies of the same files could overwrite each other, so Atlas does not allow it. Choose a separate folder.`);
+      }
+    }
+
+    const pre = await preflight(handle);
+    if(pre.error) throw pre.error;
+    if(pre.tooMany){
+      const go = await confirmDialog({title:'This folder looks large', danger:true, confirmText:'Mount it anyway', cancelText:'Choose another folder',
+        body:`"${handle.name}" holds more than ${PREFLIGHT_MAX_ITEMS.toLocaleString()} items or more than ${Math.round(PREFLIGHT_MAX_BYTES/1048576)} MB.\n\nMounting copies the folder into browser memory, so a very large folder can be slow or crash the tab. Atlas is meant to work in small, dedicated workspace folders — not a whole drive.`});
+      if(!go){ log('info','Mount cancelled — the selected folder was too large. Nothing was changed.'); return; }
+    }
+
+    // --- proven approach from atlas_browser_test.html: mkdir the mount point, then mountNativeFS ---
+    try{ S.py.FS.mkdirTree(WS); }catch{}
+    const name = uniqueMountName(handle.name);
+    const mountPath = joinPath(WS,name);
+    S.py.FS.mkdir(mountPath);
+    let nfs;
+    try{ nfs = await S.py.mountNativeFS(mountPath, handle); }
+    catch(e){ try{ S.py.FS.rmdir(mountPath); }catch{} throw e; }
+    const d = {id:'d'+(S.driveSeq++), name, folderName:handle.name, mountPath, handle, nativeFS:nfs,
+      driveState:'connected', syncState:'synced', lastSync:null, lastSyncError:'', warned:false};
+    S.drives.push(d); S.activeDriveId=d.id;
+    S.explorer = {root:WS, cwd:mountPath}; S.panel='explorer';
+    log('ok',`Connected "${handle.name}" — mounted at ${mountPath} in Python. Files saved there are written to the real folder.`);
+    log('sync',`Folder "${handle.name}" mounted at ${mountPath}.${S.drives.length>1?` ${S.drives.length} folders are now connected.`:''}`);
+    await rememberHandle(handle);
+    toast(`Connected "${handle.name}"`,'good');
+  }catch(err){
+    const m = explainFsError(err);
+    log('bad','Could not connect the folder: '+m); toast('Could not connect the folder.','bad');
+  }
+  renderAll();
+}
+async function rememberHandle(handle){
+  if(!S.settings.rememberFolder) return;
+  try{
+    let found=false;
+    for(const r of S.remembered){ if(await sameEntry(r.handle,handle)){ r.handle=handle; r.name=handle.name; found=true; break; } }
+    if(!found) S.remembered.push({name:handle.name,handle});
+    await idb.set('handles', S.remembered.map(r=>({name:r.name,handle:r.handle})));
+  }catch{ /* optional */ }
+}
+async function reconnectRemembered(r){
+  if(S.pyState!=='ready'){ toast('Python is still loading — try again in a moment.','bad'); return; }
+  await attachHandle(r.handle);
+}
+async function forgetRemembered(r){
+  S.remembered = r ? S.remembered.filter(x=>x!==r) : [];
+  try{ await idb.set('handles', S.remembered.map(x=>({name:x.name,handle:x.handle}))); await idb.del('lastHandle'); }catch{}
+  renderPanel(); toast(r?`Forgot "${r.name}".`:'Forgot the remembered folders.');
+}
+async function disconnectDrive(d,{confirmIfPending=false, quiet=false}={}){
+  if(!d || !S.drives.includes(d)) return true;
+  if(d.syncState==='pending' || d.syncState==='failed'){
+    const ok = await syncDrive(d,'before disconnect');
+    if(!ok && confirmIfPending){
+      const proceed = await confirmDialog({title:'Changes are not saved to the drive', danger:true, confirmText:'Disconnect anyway', body:`Some changes to "${d.name}" could not be written to the drive. If you disconnect now they will be lost (editor text that is not saved stays in the tab).`});
+      if(!proceed) return false;
+    }
+  }
+  try{ pyPrepare(null); S.py.FS.unmount(d.mountPath); try{ S.py.FS.rmdir(d.mountPath); }catch{} }
+  catch(e){ log('warn','Could not unmount cleanly ('+(e?.message||e)+'). Reload the page to disconnect this folder.'); if(!quiet) toast('Could not unmount — reload the page.','bad'); return false; }
+  S.drives = S.drives.filter(x=>x!==d);
+  if(S.activeDriveId===d.id) S.activeDriveId = S.drives.length ? S.drives[S.drives.length-1].id : null;
+  if(S.explorer.cwd===d.mountPath || S.explorer.cwd.startsWith(d.mountPath+'/')) S.explorer={root:WS,cwd:WS};
+  log('sync',`Disconnected "${d.name}". Files in the folder were left exactly as they are on the drive.`);
+  renderAll();
+  return true;
+}
+function explainFsError(err){
+  const n = err?.name||'', m = err?.message||String(err);
+  if(n==='NotAllowedError' || /permission/i.test(m)) return 'Permission was denied or has been revoked. Use Reconnect and choose "Allow" when the browser asks.';
+  if(n==='NotFoundError') return 'The folder or file could not be found. If the drive was unplugged, plug it back in and use Reconnect.';
+  if(n==='NoModificationAllowedError' || n==='InvalidStateError' || n==='SecurityError') return m+' (the drive may be disconnected, read-only, or the folder was moved).';
+  if(n==='QuotaExceededError') return 'The drive is full.';
+  return m;
+}
+async function checkDrive(d){
+  try{
+    const p = await d.handle.queryPermission({mode:'readwrite'});
+    if(p!=='granted'){ setDriveState(d,'permission'); return false; }
+    await d.handle.values().next();            // tiny read of the chosen folder only
+    setDriveState(d,'connected'); return true;
+  }catch(e){ setDriveState(d,'unavailable', e); return false; }
+}
+async function checkConnection(){
+  if(!S.drives.length) return true;
+  const r = await Promise.all(S.drives.map(checkDrive));
+  return r.every(Boolean);
+}
+function setDriveState(d, state, err){
+  if(d.driveState===state) return;
+  const was=d.driveState; d.driveState=state;
+  if(state==='permission') log('bad',`Permission to "${d.name}" was revoked or expired. Changes cannot be saved to that folder until you Reconnect.`);
+  else if(state==='unavailable') log('bad',`"${d.name}" cannot be reached (${explainFsError(err)}). Changes stay in browser memory until you Reconnect.`);
+  else if(state==='connected' && (was==='permission'||was==='unavailable')) log('ok',`"${d.name}" is reachable again.`);
+  renderStatus(); renderBanner(); renderPanel();
+}
+async function reconnectDrive(d){
+  try{
+    const ok = await ensureWritePermission(d.handle,true);
+    if(!ok){ log('bad','Permission was not granted.'); toast('Permission was not granted.','bad'); return; }
+    await d.handle.values().next();
+    d.driveState='connected'; renderAll();
+    log('ok','Reconnected to "'+d.name+'".');
+    await syncDrive(d,'after reconnect');
+  }catch(e){
+    d.driveState='unavailable'; renderAll();
+    log('bad',`Still cannot reach "${d.name}": `+explainFsError(e));
+    toast('Still cannot reach the folder. Plug the drive in, or choose the folder again.','bad');
+  }
+}
+let syncChain = Promise.resolve();
+function syncDrive(d,reason){ syncChain = syncChain.then(()=>doSync(d,reason)).catch(()=>false); return syncChain; }
+async function syncAll(reason){
+  if(!S.drives.length){ log('warn','No drive folder is connected, so there is nothing to synchronise. Files in browser storage are not on your drive.'); return false; }
+  let ok=true; for(const d of [...S.drives]) ok = (await syncDrive(d,reason)) && ok;
+  return ok;
+}
+async function doSync(d,reason){
+  if(!S.drives.includes(d)) return false;
+  d.syncState='syncing'; renderStatus(); renderBanner();
+  const t0=performance.now();
+  try{
+    await d.nativeFS.syncfs();                 // proven call from the test file: writes in-browser changes to the real folder
+    d.syncState='synced'; d.lastSync=new Date(); d.lastSyncError='';
+    log('sync',`Saved to the drive "${d.name}"${reason?' ('+reason+')':''} in ${Math.round(performance.now()-t0)} ms.`);
+    if(d.driveState!=='connected') d.driveState='connected';
+    renderAll(); return true;
+  }catch(err){
+    d.syncState='failed'; d.lastSyncError=explainFsError(err);
+    log('bad',`Sync FAILED — changes to "${d.name}" are NOT on the drive yet: `+d.lastSyncError);
+    renderAll();
+    await checkDrive(d);
+    return false;
+  }
+}
+function markPending(d){ if(d && S.drives.includes(d)){ d.syncState='pending'; renderStatus(); renderBanner(); renderPanel(); } }
+async function afterDriveChange(reason, d){
+  d = d || S.drives[0];
+  markPending(d);
+  if(S.settings.autoSync) return syncDrive(d,reason);
+  log('sync','Change made — waiting for you to press Sync Now (auto-sync is off).');
+  return false;
+}
+async function verifyOnDrive(path, text){
+  const d = driveForPath(path); if(!d || path===d.mountPath) return null;
+  try{
+    const parts = path.slice(d.mountPath.length+1).split('/'); let dir=d.handle;
+    for(let i=0;i<parts.length-1;i++) dir = await dir.getDirectoryHandle(parts[i]);
+    const f = await (await dir.getFileHandle(parts[parts.length-1])).getFile();
+    const actual = await f.text();
+    return actual===text;
+  }catch(e){ return false; }
+}
+
+/* ============================================================
+   Editor tabs
+   ============================================================ */
+const isDirty = t => t.content !== t.savedContent;
+const activeTab = () => S.tabs.find(t=>t.id===S.activeId) || null;
+function newTab({name, path=null, loc='none', content='', savedContent=null}){
+  const t = {id:'t'+(S.tabSeq++), name, path, loc, content, savedContent: savedContent===null?'':savedContent};
+  if(path===null && savedContent===null) t.savedContent = '\u0000unsaved';   // brand-new, never saved => always dirty until saved
+  S.tabs.push(t); return t;
+}
+function activate(id){ S.activeId=id; S.errorLine=null; renderTabs(); renderEditorMeta(); loadEditorFromTab(); renderToolbar(); saveDrafts(); renderPanel(); }
+function untitledName(){ let i=1; const used=new Set(S.tabs.map(t=>t.name)); while(used.has(`untitled-${i}.py`)) i++; return `untitled-${i}.py`; }
+function createBlankTab(content=''){ const t=newTab({name:untitledName(),content}); activate(t.id); $('ta').focus(); return t; }
+async function closeTab(id){
+  const t = S.tabs.find(x=>x.id===id); if(!t) return;
+  if(isDirty(t)){
+    const ok = await confirmDialog({title:'Close without saving?', danger:true, confirmText:'Close and discard', body:`"${t.name}" has changes that are not saved${t.loc==='drive'?' to the drive':''}. Closing the tab will discard them.`});
+    if(!ok) return;
+  }
+  const i = S.tabs.indexOf(t); S.tabs.splice(i,1);
+  if(S.activeId===id) S.activeId = (S.tabs[i]||S.tabs[i-1]||{}).id || null;
+  S.errorLine=null; renderTabs(); renderEditorMeta(); loadEditorFromTab(); renderToolbar(); saveDrafts(); renderPanel();
+}
+function onEditorInput(){
+  const t=activeTab(); if(!t) return;
+  t.content = $('ta').value; S.errorLine=null;
+  renderGutterAndHighlight(); updateDirtyUI(); scheduleDraftSave();
+}
+function updateDirtyUI(){ renderTabs(); renderEditorMeta(); renderToolbar(); if(S.panel==='files') renderPanel(); }
+let draftTimer=null;
+function scheduleDraftSave(){ clearTimeout(draftTimer); draftTimer=setTimeout(saveDrafts,400); }
+function saveDrafts(){
+  try{
+    const data = {active:S.activeId, seq:S.tabSeq, tabs:S.tabs.map(t=>{
+      const dirty=isDirty(t);
+      return {id:t.id,name:t.name,path:t.path,loc:t.loc,dirty,content:t.content.length>400000?'':t.content, savedContent: dirty?(t.savedContent.length>400000?'':t.savedContent):null, driveName:t.driveName||''};
+    })};
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+  }catch{ /* storage blocked or full — drafts are a convenience only */ }
+}
+function restoreDrafts(){
+  try{
+    const raw = localStorage.getItem(DRAFT_KEY); if(!raw) return false;
+    const d = JSON.parse(raw); if(!d?.tabs?.length) return false;
+    S.tabSeq = d.seq||1;
+    for(const x of d.tabs){
+      const t = {id:x.id,name:x.name,path:x.path,loc:x.loc,content:x.content,savedContent:x.dirty?(x.savedContent??''):x.content,driveName:x.driveName};
+      if(x.dirty && x.path===null) t.savedContent='\u0000unsaved';
+      S.tabs.push(t);
+    }
+    S.activeId = S.tabs.some(t=>t.id===d.active)?d.active:S.tabs[0].id;
+    S.tabSeq = Math.max(S.tabSeq, ...S.tabs.map(t=>parseInt(t.id.slice(1))||0)+1);
+    return true;
+  }catch{ return false; }
+}
+
+/* ============================================================
+   Python syntax highlighting (tokenizer, no libraries)
+   ============================================================ */
+const PY_KW = new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case'.split(' '));
+const PY_CONST = new Set(['True','False','None']);
+const PY_BI = new Set('abs all any ascii bin bool breakpoint bytearray bytes callable chr classmethod compile complex delattr dict dir divmod enumerate eval exec filter float format frozenset getattr globals hasattr hash help hex id input int isinstance issubclass iter len list locals map max memoryview min next object oct open ord pow print property range repr reversed round set setattr slice sorted staticmethod str sum super tuple type vars zip self cls'.split(' '));
+const TOKEN_RE = /(#[^\n]*)|((?:[rRbBuUfF]{1,2})?(?:"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*(?:"|(?=\n)|$)|'(?:\\.|[^'\\\n])*(?:'|(?=\n)|$)))|(\b0[xX][0-9a-fA-F_]+\b|\b\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?j?\b)|(@[A-Za-z_][\w.]*)|([A-Za-z_]\w*)/g;
+function highlightPython(src){
+  let out='', last=0, prevKw='';
+  TOKEN_RE.lastIndex=0; let m;
+  while((m=TOKEN_RE.exec(src))){
+    if(m.index>last) out += esc(src.slice(last,m.index));
+    const tx = m[0]; let cls='';
+    if(m[1]) cls='tk-cm'; else if(m[2]) cls='tk-str'; else if(m[3]) cls='tk-num'; else if(m[4]) cls='tk-dec';
+    else if(m[5]){
+      if(PY_CONST.has(tx)) cls='tk-const';
+      else if(PY_KW.has(tx)) cls='tk-kw';
+      else if(prevKw==='def'||prevKw==='class') cls='tk-fn';
+      else if(PY_BI.has(tx)) cls='tk-bi';
+      prevKw = (tx==='def'||tx==='class')?tx:'';
+    }
+    if(!m[5]) prevKw='';
+    out += cls ? `<span class="${cls}">${esc(tx)}</span>` : esc(tx);
+    last = m.index + tx.length;
+    if(tx.length===0) TOKEN_RE.lastIndex++;
+  }
+  return out + esc(src.slice(last));
+}
+function renderGutterAndHighlight(){
+  const ta=$('ta'), t=activeTab(); const text = t ? ta.value : '';
+  const isPy = t ? /\.pyw?$/i.test(t.name) : false;
+  const html = (isPy && text.length<=MAX_HIGHLIGHT_CHARS) ? highlightPython(text) : esc(text);
+  $('hlCode').innerHTML = html + '\n';
+  const n = text.split('\n').length; let g='';
+  for(let i=1;i<=n;i++) g += (S.errorLine===i ? `<b class="err">${i}</b>` : `<b>${i}</b>`);
+  $('gutterPre').innerHTML = g;
+  syncScroll();
+}
+function syncScroll(){
+  const ta=$('ta');
+  $('hlCode').style.transform = `translate(${-ta.scrollLeft}px,${-ta.scrollTop}px)`;
+  $('gutterPre').style.transform = `translateY(${-ta.scrollTop}px)`;
+}
+function loadEditorFromTab(){
+  const t=activeTab(), ta=$('ta');
+  ta.disabled = !t; $('noEditor').hidden = !!t;
+  ta.value = t ? t.content : '';
+  ta.scrollTop=0; ta.scrollLeft=0;
+  renderGutterAndHighlight();
+}
+function insertText(ta, text){
+  ta.focus();
+  if(!document.execCommand || !document.execCommand('insertText',false,text)){
+    const s=ta.selectionStart,e=ta.selectionEnd; ta.setRangeText(text,s,e,'end'); ta.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+}
+function onEditorKeydown(e){
+  const ta=$('ta');
+  if((e.ctrlKey||e.metaKey) && e.key==='Enter'){ e.preventDefault(); runActive(); return; }
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); saveActive(false); return; }
+  if(e.key==='Tab'){
+    e.preventDefault();
+    const v=ta.value, s=ta.selectionStart, en=ta.selectionEnd;
+    if(s===en && !e.shiftKey){ insertText(ta,'    '); return; }
+    const ls = v.lastIndexOf('\n',s-1)+1; let le = v.indexOf('\n',en); if(le===-1) le=v.length;
+    const block=v.slice(ls,le);
+    const lines=block.split('\n');
+    const changed = e.shiftKey ? lines.map(l=>l.replace(/^( {1,4}|\t)/,'')) : lines.map(l=>'    '+l);
+    ta.setSelectionRange(ls,le); insertText(ta, changed.join('\n'));
+    ta.setSelectionRange(ls, ls+changed.join('\n').length); return;
+  }
+  if(e.key==='Enter' && !e.shiftKey && !e.altKey){
+    const v=ta.value, s=ta.selectionStart;
+    const ls=v.lastIndexOf('\n',s-1)+1; const before=v.slice(ls,s);
+    let indent=/^[ \t]*/.exec(before)[0];
+    if(before.replace(/#.*$/,'').trimEnd().endsWith(':')) indent+='    ';
+    e.preventDefault(); insertText(ta,'\n'+indent);
+  }
+}
+
+/* ============================================================
+   Opening / saving files
+   ============================================================ */
+async function openFromFS(path){
+  if(S.pyState!=='ready') return;
+  const existing = S.tabs.find(t=>t.path===path);
+  if(existing){ activate(existing.id); closeSideOnNarrow(); return; }
+  const st = fsx().stat(path);
+  if(st.size > MAX_EDIT_BYTES){
+    await confirmDialog({title:'File is too large to edit here', confirmText:'OK', cancelText:'Close', body:`"${basename(path)}" is ${fmtSize(st.size)}. Files above ${fmtSize(MAX_EDIT_BYTES)} are not loaded into the editor so the page stays responsive.\n\nYou can still read or process it from Python, for example:\n\nwith open("${basename(path)}") as f:\n    print(f.read(2000))`});
+    return;
+  }
+  const r = readFileText(path);
+  if(r.error==='binary'||r.error==='encoding'){
+    toast(r.error==='binary'?'That looks like a binary file, not text — it cannot be edited here.':'That file is not UTF-8 text, so opening it could corrupt it. Not opened.','bad'); return;
+  }
+  const t = newTab({name:basename(path), path, loc:locOf(path), content:r.text, savedContent:r.text});
+  activate(t.id); closeSideOnNarrow();
+}
+function closeSideOnNarrow(){ if(window.innerWidth<=900){ S.panelOpen=false; renderLayout(); } }
+
+async function saveAsDialog(tab){
+  const cur = driveForPath(S.explorer.cwd) || driveForPath(tab.path) || S.drives.find(d=>d.id===S.activeDriveId) || S.drives[0] || null;
+  let choice = cur ? 'd:'+cur.id : 'virtual';
+  const input = h('input',{type:'text',class:'text',value:tab.name,spellcheck:'false'});
+  const err = h('div',{class:'err'});
+  const dirFor = d => (S.explorer.cwd===d.mountPath || S.explorer.cwd.startsWith(d.mountPath+'/')) ? S.explorer.cwd : d.mountPath;
+  const mk = (val,title,sub,disabled) => {
+    const r = h('input',{type:'radio',name:'loc',value:val,disabled,checked:choice===val,onchange:()=>{choice=val; refresh();}});
+    return h('label',{class:'radio'+(choice===val?' sel':''),style:disabled?'opacity:.55':''}, r, h('span',null,h('b',null,title),h('small',null,sub)));
+  };
+  const radios = h('div');
+  function refresh(){
+    radios.textContent='';
+    if(!S.drives.length) radios.append(mk('none','Drive folder','Not available — no folder is connected yet',true));
+    for(const d of S.drives){
+      const rel = dirFor(d).slice(d.mountPath.length).replace(/^\//,'');
+      radios.append(mk('d:'+d.id,`Folder: ${d.name}`, d.driveState==='connected' ? `Saved for real in "${d.folderName}"${rel?' › '+rel.split('/').join(' › '):' (top level)'}` : `"${d.folderName}" is not reachable right now`, d.driveState!=='connected'));
+    }
+    radios.append(mk('virtual','Browser storage (virtual)','Lives only in this tab\'s memory. NOT saved to any drive or folder.'));
+  }
+  refresh();
+  const check = () => { const m=validName(input.value); err.textContent=m; return !m; };
+  input.addEventListener('input', check);
+  const c = h('div',null, h('label',{class:'lbl'},'File name'), input, err, h('div',{style:'margin-top:8px'},radios));
+  const r = await showModal('Save As', c, [
+    {label:'Cancel',kind:'secondary',value:null,cancel:true},
+    {label:'Save',value:'ok',primary:true,validate:check}
+  ]);
+  if(r!=='ok') return null;
+  const name=input.value.trim();
+  if(choice.startsWith('d:')){ const d=S.drives.find(x=>'d:'+x.id===choice); return {loc:'drive', path:joinPath(dirFor(d),name)}; }
+  return {loc:'virtual', path:joinPath(VS,name)};
+}
+async function saveActive(as){ const t=activeTab(); if(!t) return false; return saveTab(t,as); }
+async function saveTab(tab, as=false){
+  if(S.pyState!=='ready'){ toast('Python has not loaded yet, so the file system is not available. Your text is kept as a draft.','bad'); return false; }
+  let target;
+  if(!tab.path || as){ target = await saveAsDialog(tab); if(!target) return false; }
+  else target = {path:tab.path, loc:tab.loc};
+  let targetDrive = null;
+  if(target.loc==='drive'){
+    targetDrive = driveForPath(target.path);
+    if(!targetDrive){ log('bad','Cannot save to the drive: that folder is not connected. Connect it again, or use Save As → Browser storage.'); toast('That folder is not connected. Reconnect it (or Save As to another place).','bad'); return false; }
+    if(!(await checkDrive(targetDrive))){ log('bad',`Cannot save to the drive right now — "${targetDrive.name}" is unreachable. Use Reconnect.`); toast('The folder is not reachable. Use Reconnect.','bad'); return false; }
+  }
+  try{
+    const FS=fsx(), p=target.path, dir=dirname(p);
+    if(!fsExists(dir)) throw new Error('The folder "'+dir+'" does not exist.');
+    const sameTarget = !as && tab.path===p;
+    if(fsExists(p)){
+      if(!sameTarget){
+        const ok = await confirmDialog({title:'Replace existing file?', danger:true, confirmText:'Replace file', body:`"${basename(p)}" already exists in that folder. Saving will overwrite it with the contents of this tab.`});
+        if(!ok) return false;
+      } else {
+        const cur = readFileText(p);
+        if(cur.text!==undefined && cur.text!==tab.savedContent && tab.savedContent!=='\u0000unsaved'){
+          const ok = await confirmDialog({title:'File changed since you opened it', danger:true, confirmText:'Overwrite with my version', body:`"${basename(p)}" was changed by Python or another program after you opened it. Saving will replace that newer version with what is in this tab.`});
+          if(!ok) return false;
+        }
+      }
+    } else if(existsCI(dir,basename(p))){
+      throw new Error('A file whose name differs only by upper/lower case already exists here.');
+    }
+    FS.writeFile(p, tab.content);
+    const renamed = tab.path!==p;
+    tab.path=p; tab.name=basename(p); tab.loc=target.loc; tab.savedContent=tab.content;
+    if(target.loc==='drive'){
+      log('info',`Wrote ${tab.name} into the in-browser copy of your folder; saving to the drive…`);
+      const ok = await afterDriveChange('saved '+tab.name, targetDrive);
+      if(ok){
+        const v = await verifyOnDrive(p, tab.content);
+        if(v===true) log('sync',`Verified: the browser re-read "${tab.name}" from the real folder and it matches.`);
+        else if(v===false){ log('bad',`The file synced, but reading it back from the drive did not match: ${tab.name}. Treat it as NOT saved.`); }
+        toast('Saved to drive: '+tab.name,'good');
+      } else toast(S.settings.autoSync?'Sync failed — not on the drive yet.':'Saved in browser memory. Press Sync Now to write it to the drive.',S.settings.autoSync?'bad':'');
+    } else {
+      log('info',`Saved "${tab.name}" to browser storage only — it is NOT on your drive. (Use Save As → Drive folder to put it there.)`);
+      toast('Saved to browser storage (not the drive).');
+    }
+    void renamed;
+    updateDirtyUI(); renderPanel(); saveDrafts();
+    return true;
+  }catch(err){
+    log('bad','Save failed: '+explainFsError(err)); toast('Save failed — see the Terminal.','bad'); return false;
+  }
+}
+function downloadActive(){
+  const t=activeTab(); if(!t) return;
+  const a=h('a',{href:URL.createObjectURL(new Blob([t.content],{type:'text/plain;charset=utf-8'})),download:t.name});
+  document.body.append(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+  log('info',`Downloaded a copy of "${t.name}" through the browser's download feature.`);
+}
+function openFromComputer(){ $('openInput').value=''; $('openInput').click(); }
+async function onOpenInput(){
+  const f=$('openInput').files[0]; if(!f) return;
+  if(f.size>MAX_EDIT_BYTES){ toast(`That file is ${fmtSize(f.size)} — too large to open in the editor.`,'bad'); return; }
+  try{
+    const text = await f.text();
+    if(text.includes('\u0000')){ toast('That looks like a binary file.','bad'); return; }
+    const t = newTab({name:f.name, content:text}); activate(t.id);
+    log('info',`Opened "${f.name}" from your computer as an unsaved tab. Use Save As to put it in your drive folder.`);
+  }catch(e){ toast('Could not read that file.','bad'); }
+}
+
+/* ============================================================
+   Explorer actions
+   ============================================================ */
+async function newFileHere(py){
+  const {cwd}=S.explorer;
+  if(cwd===WS){ toast('Open one of your folders first.'); return; }
+  const name0 = await promptName({title:py?'New Python file':'New file', label:'File name', value:py?'new_script.py':'notes.txt', confirmText:'Create',
+    validate:v=>validName(v)|| (existsCI(cwd, py&&!/\.[^.]+$/.test(v.trim())?v.trim()+'.py':v.trim())?'That name already exists here.':'')});
+  if(!name0) return;
+  const name = py && !/\.[^.]+$/.test(name0) ? name0+'.py' : name0;
+  const p = joinPath(cwd,name);
+  try{
+    fsx().writeFile(p,'');
+    log('info',`Created ${name} in ${cwd}.`);
+    if(driveForPath(p)) await afterDriveChange('created '+name, driveForPath(p));
+    renderPanel();
+    await openFromFS(p);
+  }catch(e){ log('bad','Could not create the file: '+explainFsError(e)); toast('Could not create the file.','bad'); }
+}
+async function newFolderHere(){
+  const {cwd}=S.explorer;
+  if(cwd===WS){ toast('Open one of your folders first.'); return; }
+  const name = await promptName({title:'New folder', label:'Folder name', value:'new-folder', confirmText:'Create', validate:v=>validName(v)||(existsCI(cwd,v.trim())?'That name already exists here.':'')});
+  if(!name) return;
+  try{
+    fsx().mkdir(joinPath(cwd,name));
+    log('info',`Created folder ${name} in ${cwd}.`);
+    if(driveForPath(cwd)) await afterDriveChange('created folder '+name, driveForPath(cwd));
+    renderPanel();
+  }catch(e){ log('bad','Could not create the folder: '+explainFsError(e)); toast('Could not create the folder.','bad'); }
+}
+async function renameEntry(entry){
+  const parent = dirname(entry.path);
+  const newName = await promptName({title:'Rename', label:`New name for "${entry.name}"`, value:entry.name, confirmText:'Continue',
+    validate:v=>{ const m=validName(v); if(m) return m; const t=v.trim(); if(t===entry.name) return '';
+      if(t.toLowerCase()===entry.name.toLowerCase()) return 'Please change more than just upper/lower case.';
+      return existsCI(parent,t)?'A file or folder with that name already exists.':''; }});
+  if(!newName || newName===entry.name) return;
+  const entryDrive = driveForPath(entry.path); const onDrive = !!entryDrive;
+  const ok = await confirmDialog({title:'Confirm rename', confirmText:'Rename', body:`Rename "${entry.name}" to "${newName}"?`+(onDrive?'\n\nOn the drive, the old name is replaced by the new one. Python code or programs that use the old name will stop finding it.':'')});
+  if(!ok) return;
+  const oldP=entry.path, newP=joinPath(parent,newName);
+  try{
+    if(onDrive){ if(!(await checkDrive(entryDrive))) throw new Error('The drive is not reachable.'); }
+    fsx().rename(oldP,newP);
+    for(const t of S.tabs){ if(t.path===oldP){ t.path=newP; t.name=newName; } else if(t.path&&t.path.startsWith(oldP+'/')) t.path=newP+t.path.slice(oldP.length); }
+    log('info',`Renamed ${entry.name} → ${newName}.`);
+    if(onDrive) await afterDriveChange('renamed '+entry.name, entryDrive);
+    renderTabs(); renderEditorMeta(); renderPanel(); saveDrafts();
+  }catch(e){ log('bad','Rename failed: '+explainFsError(e)); toast('Rename failed — see the Terminal.','bad'); renderPanel(); }
+}
+
+/* ============================================================
+   Running Python
+   ============================================================ */
+function cleanTraceback(msg){
+  const lines = msg.split('\n'); const out=[]; let skipping=false;
+  for(const ln of lines){
+    if(/^\s+File "[^"]*[\\/]_pyodide[\\/]/.test(ln) || /^\s+File "[^"]*[\\/]pyodide[\\/]/.test(ln) ){ skipping=true; continue; }
+    if(skipping){ if(/^\s{4}\S/.test(ln) || /^\s+[\^~]+\s*$/.test(ln)) continue; skipping=false; }
+    out.push(ln);
+  }
+  return out.join('\n').trim();
+}
+async function runActive(){
+  const t=activeTab();
+  if(!t){ toast('Open or create a file first.'); return; }
+  if(S.pyState==='running') return;
+  if(S.pyState!=='ready'){ toast(S.pyState==='loading'?'Python is still loading…':'Python is not available. See the Terminal for why.','bad'); if(S.pyState==='error') startPython(); return; }
+
+  if(S.drives.length){
+    const unwarned = S.drives.filter(d=>!d.warned);
+    if(S.settings.warnEveryRun || unwarned.length){
+      const names = S.drives.map(d=>`"${d.folderName}" (${d.mountPath})`).join('\n');
+      const ok = await confirmDialog({title:'Run code with drive folders connected', confirmText:'Run code', danger:false,
+        body:`Python code can create, change and DELETE files inside every connected folder:\n\n${names}\n\nOnly run code you wrote or trust. Changes are written to the real folders when synced.`});
+      if(!ok) return;
+      S.drives.forEach(d=>d.warned=true);
+    }
+    const reachable = await checkConnection();
+    if(!reachable){
+      const go = await confirmDialog({title:'A drive folder is not reachable', danger:true, confirmText:'Run anyway', body:'Permission was lost or a drive was disconnected. The code can run, but changes to that folder will stay in browser memory and cannot be saved to the drive until you Reconnect.'});
+      if(!go) return;
+    }
+  }
+
+  S.run.n++; S.errorLine=null; renderGutterAndHighlight();
+  const code = t.content;
+  const runDrive = driveForPath(t.path) || S.drives.find(d=>d.id===S.activeDriveId) || null;
+  S.pyState='running'; setRun('busy','Running…'); renderStatus(); renderToolbar();
+  log('run',`Run #${S.run.n} — ${t.name}  ·  working folder: ${runDrive?runDrive.mountPath:VS}`);
+  await nextFrame();
+  const t0=performance.now(); let ok=false, g=null;
+  try{
+    await S.py.loadPackagesFromImports(code,{messageCallback:m=>log('pkg',m), errorCallback:m=>log('err',m)});
+    pyPrepare(runDrive ? runDrive.mountPath : null);
+    g = S.py.toPy({__name__:'__main__', __file__: t.path || t.name});
+    await S.py.runPythonAsync(code,{globals:g, filename:t.name});
+    ok=true;
+  }catch(err){
+    const raw = (err && err.message) ? err.message : String(err);
+    const tb = cleanTraceback(raw);
+    log('err', tb || raw);
+    const re = new RegExp('File "'+escapeRe(t.name)+'", line (\\d+)','g'); let m,last=null;
+    while((m=re.exec(raw))) last=parseInt(m[1],10);
+    if(last){ S.errorLine=last; log('bad',`Error on line ${last} of ${t.name}.`); }
+    if(/ModuleNotFoundError|ImportError/.test(raw)) log('warn','A module could not be imported. Try the Packages panel — but note that not every desktop package can run in a browser.');
+  }finally{
+    try{ S.py.runPython('import sys; sys.stdout.flush(); sys.stderr.flush()'); }catch{}
+    try{ g?.destroy(); }catch{}
+  }
+  const secs=((performance.now()-t0)/1000);
+  S.pyState='ready';
+  if(ok){ log('ok',`Finished successfully in ${secs.toFixed(2)} s.`); setRun('ok',`Succeeded · ${secs.toFixed(2)} s`); }
+  else { log('bad',`Run failed after ${secs.toFixed(2)} s.`); setRun('fail',`Failed · ${secs.toFixed(2)} s`); }
+  renderGutterAndHighlight(); renderStatus(); renderToolbar();
+  if(S.errorLine){ const ta=$('ta'); ta.scrollTop=Math.max(0,(S.errorLine-3)*parseFloat(getComputedStyle(ta).lineHeight)); syncScroll(); }
+  if(S.drives.length){
+    S.drives.forEach(markPending);
+    if(S.settings.autoSync) await syncAll('after run'); else log('sync','Run finished — changes are waiting. Press Sync Now to write them to the drive.');
+    if(S.panel==='explorer') renderPanel();
+  } else if(S.panel==='explorer') renderPanel();
+}
+
+/* ============================================================
+   Packages
+   ============================================================ */
+const PKG_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*(\[[A-Za-z0-9,._-]+\])?(\s*(==|>=|<=|~=|!=|<|>)\s*[A-Za-z0-9.*+!_-]+)?$/;
+function explainPkgFailure(name, msg){
+  if(/pure Python 3 wheel|pure Python wheel|py3-none-any/i.test(msg))
+    return `"${name}" has no pure-Python wheel that micropip can use. That usually means it contains compiled (C/C++/Rust) code or depends on Windows components, and Pyodide does not ship a WebAssembly build of it. It cannot run in the browser.`;
+  if(/Failed to fetch|NetworkError|network|ERR_|fetch/i.test(msg))
+    return `The package index could not be reached (pypi.org / files.pythonhosted.org). Check your connection or school filter.`;
+  if(/Can't find a pure Python 3 wheel|No matching distribution|Couldn't find a pure|not found|404/i.test(msg))
+    return `"${name}" was not found for the browser. Check the spelling, or it needs native code that browser Python cannot load.`;
+  return msg.split('\n').filter(Boolean).slice(-2).join(' ');
+}
+async function installPackage(raw){
+  const name = raw.trim();
+  if(S.pyState!=='ready'){ toast('Python is not ready.','bad'); return; }
+  if(!PKG_RE.test(name)){ toast('That does not look like a valid package name.','bad'); return; }
+  if(S.pkgBusy) return;
+  S.pkgBusy=true; renderPanel();
+  const base = name.replace(/[\[<>=!~\s].*$/,'');
+  log('pkg',`Installing "${name}"…`);
+  let installed=null, via='';
+  try{
+    const simple = base===name;
+    if(simple){
+      const quiet=[];
+      await S.py.loadPackage(base.toLowerCase(),{messageCallback:m=>log('pkg',m), errorCallback:m=>quiet.push(m)});
+      const v = S.py.globals.get('_atlas_version')(base);
+      if(v){ installed=v; via='Pyodide package'; }
+      else log('pkg',`"${base}" is not in Pyodide's own package list — trying micropip (PyPI, pure-Python only)…`);
+    }
+    if(!installed){
+      await S.py.loadPackage('micropip',{messageCallback:m=>log('pkg',m), errorCallback:m=>log('pkg',m)});
+      S.py.globals.set('_atlas_req', name);
+      await S.py.runPythonAsync('import micropip\nawait micropip.install(_atlas_req)');
+      const v = S.py.globals.get('_atlas_version')(base);
+      if(v){ installed=v; via='micropip'; }
+    }
+    if(installed){ log('ok',`Installed ${base} ${installed} (via ${via}). You can now "import" it.`); toast(`Installed ${base} ${installed}`,'good'); }
+    else { log('bad',`"${name}" was NOT installed: the installer finished but the package is not present. Not reporting this as a success.`); toast('Install did not complete.','bad'); }
+  }catch(err){
+    const msg = err?.message||String(err);
+    log('bad',`Could not install "${name}".\n${explainPkgFailure(base,msg)}`);
+    log('err',msg.split('\n').slice(-6).join('\n'));
+    toast(`Could not install ${base}.`,'bad');
+  }
+  S.pkgBusy=false; await refreshPackages(); renderPanel();
+}
+async function refreshPackages(){
+  if(S.pyState!=='ready'&&S.pyState!=='running') { S.packages=[]; return; }
+  try{ S.packages = JSON.parse(S.py.globals.get('_atlas_packages')()); }catch{ S.packages=[]; }
+}
+
+/* ============================================================
+   Rendering — status, banner, rail, panels, tabs, toolbar
+   ============================================================ */
+function renderStatus(){
+  const pyDot=$('pyDot'), pyText=$('pyText');
+  const map={idle:['','Python'],loading:['busy','Python · loading…'],ready:['good',`Python ${S.pyVersion} · ready`],running:['busy','Python · running'],error:['bad','Python · not loaded — retry']};
+  const [d,t]=map[S.pyState]||map.idle; pyDot.className='dot '+d; pyText.textContent=t;
+  $('pyPill').title = S.pyState==='error' ? S.pyError+'\n\nClick to retry.' : 'Python status';
+  const dd=$('driveDot'), dt=$('driveText'), ds=S.drives;
+  if(!ds.length){ dd.className='dot'; dt.textContent='No drive · browser storage only'; $('drivePill').title='Drive status — click for workspace details'; }
+  else {
+    const label = ds.length===1 ? ds[0].name : `${ds.length} folders`;
+    const bad = ds.filter(d=>d.driveState!=='connected');
+    if(bad.length){
+      dd.className='dot bad';
+      dt.textContent = ds.length===1 ? `${label} · ${bad[0].driveState==='permission'?'permission lost':'unreachable'}` : `${label} · ${bad.length} need attention`;
+    } else {
+      const m={synced:['good','saved to drive'],pending:['warn','changes waiting to sync'],syncing:['busy','syncing…'],failed:['bad','sync failed'],none:['','connected']}[S.syncState];
+      dd.className='dot '+m[0]; dt.textContent=`${label} · ${m[1]}`;
+    }
+    $('drivePill').title = ds.map(d=>`${d.name}: ${d.driveState==='connected'?({synced:'saved to drive',pending:'changes waiting',syncing:'syncing',failed:'sync failed'}[d.syncState]||'connected'):d.driveState}`).join('\n');
+  }
+}
+function renderBanner(){
+  const b=$('banner'); b.textContent='';
+  b.className='banner';
+  const rows=[];
+  for(const d of S.drives){
+    if(d.driveState!=='connected')
+      rows.push([`${d.driveState==='permission'?`Permission to "${d.name}" was revoked or expired.`:`Cannot reach "${d.name}" — it may be unplugged.`} Changes to it are held in browser memory and are NOT on the drive.`, 'Reconnect', ()=>reconnectDrive(d)]);
+    else if(d.syncState==='failed')
+      rows.push([`Sync failed for "${d.name}": ${d.lastSyncError}`, 'Try again', ()=>syncDrive(d,'retry')]);
+  }
+  if(rows.length){
+    b.classList.add('show','bad');
+    b.append(h('div',{style:'display:flex;flex-direction:column;gap:6px;width:100%'}, rows.map(([msg,label,fn])=>h('div',{class:'row'}, h('span',null,msg), btn(label,{kind:'sm',onclick:fn})))));
+  } else if(S.pyState==='error'){
+    b.classList.add('show','warn');
+    b.append(h('span',null,'Python could not load: '+S.pyError.split('\n')[0]), btn('Retry',{kind:'sm',onclick:startPython}));
+  }
+}
+const RAIL=[['explorer','folder','Explorer'],['files','code','Python files'],['packages','package','Packages'],['workspace','drive','Workspace'],['settings','sliders','Settings']];
+function renderRail(){
+  const r=$('rail'); r.textContent='';
+  for(const [id,ic,label] of RAIL){
+    const b=h('button',{class:'railbtn'+(S.panel===id&&S.panelOpen?' active':''),type:'button','aria-label':label,onclick:()=>{ if(S.panel===id&&S.panelOpen) S.panelOpen=false; else {S.panel=id;S.panelOpen=true;} renderLayout(); }});
+    b.innerHTML=icon(ic)+`<span class="tip">${label}</span>`; r.append(b);
+  }
+  $('settingsBtn').innerHTML=icon('sliders');
+}
+function renderLayout(){
+  $('main').classList.toggle('nopanel',!S.panelOpen);
+  $('side').classList.toggle('collapsed',!S.panelOpen);
+  renderRail(); renderPanel();
+}
+function renderToolbar(){
+  const tb=$('toolbar'); tb.textContent='';
+  const t=activeTab(); const ready = S.pyState==='ready';
+  tb.append(
+    btn(S.pyState==='running'?'Running…':'Run',{icon:'play',disabled:!t||!ready,onclick:runActive,title:'Run this file (Ctrl+Enter)'}),
+    h('span',{class:'sep'}),
+    btn('Save',{kind:'secondary',icon:'save',disabled:!t,onclick:()=>saveActive(false),title:'Save (Ctrl+S)'}),
+    btn('Save As…',{kind:'secondary',disabled:!t,onclick:()=>saveActive(true)}),
+    btn('New',{kind:'secondary',icon:'fileplus',onclick:()=>createBlankTab(''),title:'New unsaved Python file'}),
+    btn('Open…',{kind:'secondary',icon:'upload',onclick:openFromComputer,title:'Open a file from your computer into a new tab'}),
+    h('span',{class:'spacer'}),
+    btn('Sync Now',{kind:'secondary',icon:'sync',disabled:!S.mounted||S.syncState==='syncing',onclick:()=>syncAll('manual'),title:S.mounted?'Write pending changes to the connected folder(s) now':'Connect a drive folder first'})
+  );
+}
+function renderTabs(){
+  const box=$('tabs'); box.textContent='';
+  for(const t of S.tabs){
+    const tab=h('div',{class:'tab'+(t.id===S.activeId?' active':''),title:(t.path||'Not saved yet')+(t.loc==='virtual'?'  (browser storage only)':''),onclick:()=>activate(t.id)});
+    tab.append(h('span',{class:'tname'},t.name));
+    if(isDirty(t)) tab.append(h('span',{class:'dirty',title:'Unsaved changes'}));
+    const x=h('button',{class:'x',type:'button','aria-label':'Close '+t.name,onclick:e=>{e.stopPropagation();closeTab(t.id);}}); x.innerHTML=icon('x'); tab.append(x);
+    box.append(tab);
+  }
+  const plus=btn('',{kind:'ghost sm',icon:'plus',onclick:()=>createBlankTab(''),title:'New file'}); plus.classList.add('newtab'); plus.setAttribute('aria-label','New file'); box.append(plus);
+}
+function locBadge(t){ return t.loc==='drive'?h('span',{class:'badge drive'},'Drive'):t.loc==='virtual'?h('span',{class:'badge virt'},'Browser only'):h('span',{class:'badge none'},'Not saved'); }
+function renderEditorMeta(){
+  const w=$('where'); w.textContent='';
+  const t=activeTab();
+  if(!t){ w.append(h('span',null,'No file open')); return; }
+  w.append(locBadge(t));
+  if(t.loc==='drive'){
+    const rel=(t.path||'').startsWith(WS+'/')?t.path.slice(WS.length+1).split('/'):[basename(t.path||'')];
+    w.append(h('span',{class:'path'}, rel.join(' › ')));
+    const d=driveForPath(t.path);
+    if(!d) w.append(h('span',{style:'color:var(--amber)'},'— that folder is not connected; reconnect it to save'));
+    else if(d.driveState!=='connected') w.append(h('span',{style:'color:var(--red)'},'— folder unreachable; Reconnect to save'));
+    else if(isDirty(t)) w.append(h('span',{style:'color:var(--blue-ink)'},'— unsaved changes'));
+  } else if(t.loc==='virtual'){
+    w.append(h('span',{class:'path'},t.path), h('span',{style:'color:var(--amber)'},'— lives only in browser memory, not on your drive'));
+  } else w.append(h('span',null,'Not saved anywhere yet — use Save (Ctrl+S) to choose where.'));
+}
+
+/* ----- side panels ----- */
+function renderPanel(){
+  if(!S.panelOpen) return;
+  const body=$('sideBody'), head=$('sideHeadExtra'); const scroll=body.scrollTop;
+  body.textContent=''; head.textContent='';
+  $('sideTitle').textContent = RAIL.find(r=>r[0]===S.panel)[2];
+  ({explorer:panelExplorer,files:panelFiles,packages:panelPackages,workspace:panelWorkspace,settings:panelSettings})[S.panel](body,head);
+  body.scrollTop=scroll;
+}
+function connectCard(){
+  const c=h('div',{class:'card'});
+  const first = !S.drives.length;
+  c.append(h('h3',{style:'margin:0 0 6px;font-size:14px'}, first?'Connect a workspace folder':'Connect another folder'),
+    h('p',{class:'hint'},first
+      ? 'Choose a dedicated folder (for example "Atlas-Workspace") on your drive or laptop — not the whole drive. You can connect several folders, for example one on the Seagate drive and one on the laptop. Each appears under '+WS+'/<folder name>.'
+      : 'Add a separate folder, for example one on your laptop and one on your external drive. It will appear under '+WS+'/<folder name>. Folders inside each other are not allowed.'));
+  if(!S.fsaSupported) c.append(h('div',{class:'note bad'},'This browser cannot open folders. Open Atlas Drive Studio in Microsoft Edge or Google Chrome on a computer.'));
+  const row=h('div',{class:'row'}, btn(first?'Connect Drive':'Connect another folder',{icon:'drive',disabled:!S.fsaSupported||S.pyState!=='ready',onclick:connectDrive}));
+  c.append(row);
+  const pending = S.remembered.filter(r=>!S.drives.some(d=>d.handle===r.handle));
+  if(pending.length){
+    c.append(h('p',{class:'hint',style:'margin:12px 0 6px'},'Folders you used before (permission is asked again):'));
+    c.append(h('div',{class:'row'}, pending.map(r=>btn(`Reconnect "${r.name}"`,{kind:'secondary sm',disabled:S.pyState!=='ready',onclick:()=>reconnectRemembered(r)}))));
+  }
+  if(S.pyState!=='ready') c.append(h('p',{class:'hint',style:'margin:10px 0 0'}, S.pyState==='loading'?'Waiting for Python to finish loading…':'Python must load before a folder can be connected.'));
+  return c;
+}
+function driveStatusText(d){
+  if(d.driveState==='permission') return 'Permission lost';
+  if(d.driveState==='unavailable') return 'Unreachable';
+  return ({synced:'Saved to drive',pending:'Changes waiting to sync',syncing:'Syncing…',failed:'Sync failed'})[d.syncState]||'Connected';
+}
+function driveDot(d){ return d.driveState!=='connected'||d.syncState==='failed'?'bad':d.syncState==='pending'?'warn':d.syncState==='syncing'?'busy':'good'; }
+function panelExplorer(body,head){
+  const inVirtual = S.explorer.root===VS;
+  body.append(h('div',{class:'seg'},
+    h('button',{class:!inVirtual?'on':'',type:'button',onclick:()=>{S.explorer={root:WS,cwd:WS};renderPanel();}},'Drive folders'),
+    h('button',{class:inVirtual?'on':'',type:'button',onclick:()=>{S.explorer={root:VS,cwd:VS};renderPanel();}},'Browser storage')));
+  if(S.pyState!=='ready' && S.pyState!=='running'){ body.append(h('div',{class:'empty'}, S.pyState==='loading'?'Python is loading — files appear when it is ready.':'Python is not loaded, so files cannot be listed.')); return; }
+  if(S.explorer.root===WS && !S.drives.length){ body.append(connectCard()); return; }
+  if(!fsExists(S.explorer.cwd)) S.explorer.cwd=S.explorer.root;
+  const {root,cwd}=S.explorer;
+
+  // top level of "Drive folders": one card per connected folder
+  if(root===WS && cwd===WS){
+    body.append(h('p',{class:'hint'},'Your connected folders. Click one to browse it.'));
+    for(const d of S.drives){
+      const card=h('div',{class:'card',style:'cursor:pointer;padding:11px 13px',tabindex:'0',onclick:()=>{S.explorer.cwd=d.mountPath;renderPanel();},onkeydown:e=>{if(e.key==='Enter'){S.explorer.cwd=d.mountPath;renderPanel();}}});
+      const ic=h('span',{class:'fi',style:'color:#e0a43a'}); ic.innerHTML=icon('folder');
+      card.append(h('div',{class:'row',style:'flex-wrap:nowrap'}, ic, h('div',{style:'min-width:0;flex:1'}, h('div',{style:'font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'},d.name), h('div',{class:'fmeta',style:'font-size:11.5px;color:var(--muted)'},d.mountPath)), h('span',{class:'dot '+driveDot(d)})));
+      card.append(h('div',{class:'fmeta',style:'font-size:12px;color:var(--muted);margin-top:6px'},driveStatusText(d)));
+      body.append(card);
+    }
+    body.append(btn('Connect another folder',{kind:'secondary sm',icon:'plus',disabled:!S.fsaSupported,onclick:connectDrive}));
+    return;
+  }
+
+  const cur = driveForPath(cwd);
+  if(root===VS) body.append(h('div',{class:'note warn'},'Browser storage is temporary memory for this tab. Files here are NOT on your drive and disappear when you close the page.'));
+  else if(cur && cur.syncState==='pending') body.append(h('div',{class:'note warn'},`Changes to "${cur.name}" are waiting to be written to the drive.`));
+  const crumbs=h('div',{class:'crumbs'});
+  crumbs.append(h('button',{type:'button',onclick:()=>{S.explorer.cwd=root;renderPanel();}}, root===WS?'Folders':'Browser storage'));
+  let acc=root; for(const part of cwd.slice(root.length).split('/').filter(Boolean)){ acc=joinPath(acc,part); const p=acc; crumbs.append(h('span',null,'›'),h('button',{type:'button',onclick:()=>{S.explorer.cwd=p;renderPanel();}},part)); }
+  body.append(crumbs);
+  const bar=h('div',{class:'row',style:'margin:0 0 8px'},
+    btn('Up',{kind:'secondary sm',icon:'up',disabled:cwd===root,onclick:()=>{S.explorer.cwd=dirname(cwd);renderPanel();}}),
+    btn('File',{kind:'secondary sm',icon:'fileplus',onclick:()=>newFileHere(false),title:'New file'}),
+    btn('Folder',{kind:'secondary sm',icon:'folderplus',onclick:()=>newFolderHere(),title:'New folder'}),
+    btn('Refresh',{kind:'secondary sm',icon:'refresh',onclick:()=>{renderPanel();log('info','Folder view refreshed.');},title:'Refresh this folder view'}));
+  body.append(bar);
+  const list=h('div',{class:'files'});
+  const items=fsEntries(cwd);
+  if(!items.length) list.append(h('div',{class:'empty'},'This folder is empty.'));
+  for(const e of items){
+    const tooBig = !e.isDir && e.size>MAX_EDIT_BYTES;
+    const row=h('div',{class:'frow'+(e.isDir?' dir':'')+(tooBig?' big':''),tabindex:'0',onclick:()=>{ if(e.isDir){S.explorer.cwd=e.path;renderPanel();} else openFromFS(e.path); },
+      onkeydown:ev=>{ if(ev.key==='Enter'){ev.preventDefault();row.click();} }});
+    const fi=h('span',{class:'fi'}); fi.innerHTML=icon(e.isDir?'folder':(/\.py$/i.test(e.name)?'code':'file')); row.append(fi);
+    const meta=[kindOf(e)]; if(e.size!=null) meta.push(fmtSize(e.size)); if(e.mtime) meta.push(fmtDate(e.mtime)); if(tooBig) meta.push('too large to preview');
+    row.append(h('div',{class:'fmain'},h('div',{class:'fname',title:e.name},e.name),h('div',{class:'fmeta'},meta.join(' · '))));
+    const rn=h('button',{class:'iconbtn fact',type:'button',title:'Rename','aria-label':'Rename '+e.name,onclick:ev=>{ev.stopPropagation();renameEntry(e);}}); rn.innerHTML=icon('pencil'); row.append(rn);
+    list.append(row);
+  }
+  body.append(list);
+  body.append(h('p',{class:'hint',style:'margin-top:12px'},'Atlas does not delete files. Python code you run can — see the safety note in Workspace.'));
+}
+function panelFiles(body){
+  body.append(h('div',{class:'row',style:'margin:0 0 12px'},
+    btn('New Python file',{icon:'fileplus',onclick:()=>createBlankTab('')}),
+    btn('Open…',{kind:'secondary',icon:'upload',onclick:openFromComputer})));
+  const open=h('div',{class:'section'},h('h3',null,'Open files'));
+  if(!S.tabs.length) open.append(h('div',{class:'empty'},'No files open.'));
+  const list=h('div',{class:'files'});
+  for(const t of S.tabs){
+    const row=h('div',{class:'frow',tabindex:'0',onclick:()=>{activate(t.id);closeSideOnNarrow();},onkeydown:ev=>{if(ev.key==='Enter')row.click();}});
+    const fi=h('span',{class:'fi'}); fi.innerHTML=icon('code'); row.append(fi);
+    const nm=h('div',{class:'fname'},t.name+(isDirty(t)?'  •':'')); const mt=h('div',{class:'fmeta'}); mt.append(locBadge(t));
+    row.append(h('div',{class:'fmain'},nm,mt)); list.append(row);
+  }
+  open.append(list); body.append(open);
+  if(S.pyState==='ready'){
+    const virt=fsEntries(VS).filter(e=>!e.isDir&&/\.py$/i.test(e.name));
+    const sec=h('div',{class:'section'},h('h3',null,'Python files in browser storage'));
+    if(!virt.length) sec.append(h('div',{class:'empty'},'None yet.'));
+    for(const e of virt){ const row=h('div',{class:'frow',tabindex:'0',onclick:()=>openFromFS(e.path)}); const fi=h('span',{class:'fi'}); fi.innerHTML=icon('code'); row.append(fi,h('div',{class:'fmain'},h('div',{class:'fname'},e.name),h('div',{class:'fmeta'},fmtSize(e.size)+' · not on your drive'))); sec.append(row); }
+    body.append(sec);
+  }
+  const ex=h('div',{class:'section'},h('h3',null,'Examples'));
+  for(const [name,code] of EXAMPLES){ ex.append(btn(name,{kind:'secondary sm',onclick:()=>{ const t=newTab({name:untitledNameFor(name),content:code}); activate(t.id); closeSideOnNarrow(); }}), document.createTextNode(' ')); }
+  body.append(ex);
+  body.append(btn('Download current file',{kind:'ghost sm',icon:'download',disabled:!activeTab(),onclick:downloadActive}));
+}
+function untitledNameFor(n){ let name=n, i=2; const used=new Set(S.tabs.map(t=>t.name)); while(used.has(name)){ name=n.replace(/\.py$/,'')+'-'+(i++)+'.py'; } return name; }
+function panelPackages(body){
+  if(S.pyState!=='ready'&&S.pyState!=='running'){ body.append(h('div',{class:'empty'},'Python must be loaded before packages can be installed.')); return; }
+  body.append(h('p',{class:'hint'},'Installs run inside this browser tab. Packages are tried first from Pyodide\'s own list, then from PyPI via micropip (pure-Python only). Installs last until you reload the page.'));
+  const input=h('input',{type:'text',class:'text',placeholder:'e.g. numpy, pandas, requests',spellcheck:'false',onkeydown:e=>{ if(e.key==='Enter') installPackage(input.value); }});
+  body.append(input, h('div',{class:'row',style:'margin:8px 0 12px'}, btn(S.pkgBusy?'Installing…':'Install',{disabled:S.pkgBusy,onclick:()=>installPackage(input.value)}), btn('Refresh list',{kind:'secondary',onclick:async()=>{await refreshPackages();renderPanel();}})));
+  const chips=h('div',{class:'chips'});
+  for(const p of ['numpy','pandas','scipy','matplotlib','sympy','pillow','beautifulsoup4','pyyaml','rich']) chips.append(h('button',{class:'chip',type:'button',onclick:()=>{input.value=p;installPackage(p);}},p));
+  body.append(h('h3',{style:'margin:0 0 6px;font-size:12.5px'},'Common packages to try'),chips);
+  body.append(h('div',{class:'note warn'},'Not every desktop Python package works here. Packages that need Windows components (e.g. pywin32, serial/USB drivers, desktop GUI windows such as tkinter) or compiled extensions that Pyodide does not provide cannot run in a browser. Atlas only reports success when the package is genuinely present afterwards.'));
+  const sec=h('div',{class:'section'},h('h3',null,`Installed in this session (${S.packages.length||'…'})`));
+  const list=h('div',{class:'pkglist'});
+  if(!S.packages.length) list.append(h('div',null,h('span',null,'Press "Refresh list"')));
+  for(const [n,v] of S.packages) list.append(h('div',null,h('span',null,n),h('span',null,v)));
+  sec.append(list); body.append(sec);
+}
+function panelWorkspace(body){
+  for(const d of S.drives){
+    const card=h('div',{class:'card'});
+    card.append(h('div',{class:'row',style:'margin:0 0 8px;flex-wrap:nowrap'}, h('span',{class:'dot '+driveDot(d)}), h('b',{style:'overflow:hidden;text-overflow:ellipsis'},d.name), d.id===S.activeDriveId?h('span',{class:'badge drive'},'Default'):null));
+    card.append(h('dl',{class:'kv'},
+      h('dt',null,'Status'),h('dd',null,driveStatusText(d)),
+      h('dt',null,'Python path'),h('dd',null,d.mountPath),
+      h('dt',null,'Last sync'),h('dd',null,d.lastSync?fmtTime(d.lastSync):'not yet this session')));
+    if(d.driveState!=='connected') card.append(h('div',{class:'note bad'},'Cannot reach this folder. Plug the drive in or grant permission, then Reconnect.'));
+    card.append(h('div',{class:'row'},
+      btn('Sync Now',{kind:'sm',icon:'sync',disabled:d.syncState==='syncing',onclick:()=>syncDrive(d,'manual')}),
+      d.driveState!=='connected'?btn('Reconnect',{kind:'secondary sm',onclick:()=>reconnectDrive(d)}):null,
+      d.id!==S.activeDriveId?btn('Make default',{kind:'secondary sm',title:'Scripts that are not saved inside a connected folder run with this folder as their working folder',onclick:()=>{S.activeDriveId=d.id;renderPanel();}}):null,
+      btn('Disconnect',{kind:'secondary sm',onclick:()=>disconnectDrive(d,{confirmIfPending:true})})));
+    body.append(card);
+  }
+  if(S.drives.length>1) body.append(h('div',{class:'row',style:'margin:0 0 12px'}, btn('Sync all',{kind:'secondary sm',icon:'sync',disabled:S.syncState==='syncing',onclick:()=>syncAll('manual')})));
+  body.append(connectCard());
+  if(S.remembered.length && S.drives.length){
+    body.append(h('div',{class:'row',style:'margin:0 0 12px'},h('span',{class:'hint',style:'margin:0'},`Remembered: ${S.remembered.map(r=>r.name).join(', ')}`),btn('Forget all',{kind:'ghost sm',onclick:()=>forgetRemembered()})));
+  }
+  body.append(h('div',{class:'note warn'},h('b',null,'Safety. '),`Python code can create, change and delete files inside every connected folder. Atlas never touches anything outside the folders you choose, never scans the rest of your drive, and never sends your files anywhere. Choose dedicated folders, not a whole drive.`));
+  body.append(h('div',{class:'note info'},h('b',null,'Where does my script run? '),`Relative paths such as "notes.txt" start at the root of the folder the script is saved in. A script that is not saved in a connected folder uses the "Default" folder. Any script can reach any connected folder with its full path, for example ${WS}/<folder name>/file.txt.`));
+  body.append(h('div',{class:'note info'},h('b',null,'Two kinds of storage. '),`Connected-folder files are really on your drive/laptop once the status says "saved to drive". "Browser storage" files exist only in this tab's memory — they are never silently written to any drive.`));
+  body.append(h('p',{class:'hint'},'This is browser-based Python (Pyodide), not a full Windows Python installation. It cannot control Windows or run every package.'));
+}
+function panelSettings(body){
+  const sw=(key,title,sub)=>{
+    const inp=h('input',{type:'checkbox',checked:!!S.settings[key],onchange:()=>{S.settings[key]=inp.checked;saveSettings();onSettingChanged(key);}});
+    return h('div',{class:'field'},h('div',null,title,h('small',null,sub)),h('label',{class:'switch'},inp,h('i')));
+  };
+  body.append(
+    sw('autoSync','Sync to drive after each run and save','Writes changes to the real folder automatically.'),
+    sw('warnEveryRun','Ask before every run','Otherwise Atlas asks once each time a folder is connected.'),
+    sw('showHidden','Show hidden files','Entries whose names start with a dot.'),
+    sw('rememberFolder','Remember connected folders','Stores folder handles in this browser (IndexedDB). Permission is always asked again.'));
+  const fs=h('input',{type:'number',min:'11',max:'22',value:String(S.settings.fontSize),onchange:()=>{ const v=Math.min(22,Math.max(11,parseInt(fs.value)||14)); S.settings.fontSize=v; fs.value=v; saveSettings(); applyFont(); }});
+  body.append(h('div',{class:'field'},h('div',null,'Editor font size'),fs));
+  body.append(h('div',{class:'row',style:'margin:14px 0'},
+    btn('Forget remembered folders',{kind:'secondary',onclick:()=>forgetRemembered(),disabled:!S.remembered.length}),
+    btn('Clear saved drafts',{kind:'secondary',onclick:async()=>{ if(await confirmDialog({title:'Clear saved drafts?',danger:true,confirmText:'Clear',body:'This removes the automatically saved copies of your editor tabs from this browser. Open tabs stay as they are.'})){ try{localStorage.removeItem(DRAFT_KEY);}catch{} toast('Drafts cleared.'); } }})));
+  body.append(h('div',{class:'note info'},h('b',null,'Privacy. '),'Atlas Drive Studio has no backend, analytics or tracking. Your files stay on your device. The only network traffic is downloading Python (Pyodide) from cdn.jsdelivr.net and, if you install packages, from the Pyodide/PyPI package servers.'));
+  body.append(h('p',{class:'hint'},`Pyodide ${PYODIDE_VERSION} · Atlas Drive Studio 1.0`));
+}
+function onSettingChanged(key){ if(key==='showHidden') renderPanel(); }
+function applyFont(){ document.documentElement.style.setProperty('--editor-size',S.settings.fontSize+'px'); renderGutterAndHighlight(); }
+function renderAll(){ renderStatus(); renderBanner(); renderRail(); renderPanel(); renderTabs(); renderEditorMeta(); renderToolbar(); }
+
+/* ============================================================
+   Examples
+   ============================================================ */
+const EXAMPLES = [
+['hello.py',`print("Hello Atlas")
+import sys, os
+print("Python", sys.version.split()[0])
+print("2 + 2 =", 2 + 2)
+print("Working folder:", os.getcwd())
+print("Files here:", os.listdir("."))
+`],
+['list_files.py',`import os
+
+for entry in sorted(os.scandir("."), key=lambda e: e.name.lower()):
+    kind = "folder" if entry.is_dir() else "file  "
+    size = "" if entry.is_dir() else f"{entry.stat().st_size} bytes"
+    print(kind, entry.name, size)
+`],
+['write_note.py',`from pathlib import Path
+from datetime import datetime
+
+note = Path("atlas_note.txt")
+if note.exists():
+    print(note, "already exists - not overwriting it.")
+    print(note.read_text())
+else:
+    note.write_text(f"Hello from Atlas Drive Studio\\nCreated {datetime.now()}\\n")
+    print("Created", note.resolve())
+`]
+];
+
+/* ============================================================
+   Wiring
+   ============================================================ */
+function initSplitter(){
+  const sp=$('splitter'), bottom=$('bottom'); let startY=0,startH=0;
+  const move=e=>{ const h2=Math.min(window.innerHeight*0.7,Math.max(90,startH+(startY-e.clientY))); bottom.style.setProperty('--bh',h2+'px'); };
+  const up=()=>{ document.removeEventListener('pointermove',move); document.removeEventListener('pointerup',up); document.body.style.userSelect=''; };
+  sp.addEventListener('pointerdown',e=>{ startY=e.clientY; startH=bottom.offsetHeight; document.body.style.userSelect='none'; document.addEventListener('pointermove',move); document.addEventListener('pointerup',up); });
+}
+function init(){
+  // settings (IndexedDB, optional)
+  if(window.innerWidth<=900) S.panelOpen=false;
+  renderRail(); renderBottomHead(); renderLog(); renderStatus();
+  const ta=$('ta');
+  ta.addEventListener('input',onEditorInput);
+  ta.addEventListener('keydown',onEditorKeydown);
+  ta.addEventListener('scroll',syncScroll);
+  $('openInput').addEventListener('change',onOpenInput);
+  $('pyPill').addEventListener('click',()=>{ if(S.pyState==='error') startPython(); });
+  $('drivePill').addEventListener('click',()=>{ S.panel='workspace'; S.panelOpen=true; renderLayout(); });
+  $('settingsBtn').addEventListener('click',()=>{ S.panel='settings'; S.panelOpen=true; renderLayout(); });
+  document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key==='Enter' && e.target!==ta){ e.preventDefault(); runActive(); } });
+  window.addEventListener('focus',()=>{ if(S.mounted) checkConnection(); });
+  setInterval(()=>{ if(S.mounted && S.pyState!=='running' && !document.hidden) checkConnection(); }, 15000);
+  window.addEventListener('beforeunload',e=>{
+    saveDrafts();
+    if(S.syncState==='pending'||S.syncState==='failed'||S.tabs.some(t=>t.loc==='drive'&&isDirty(t))){ e.preventDefault(); e.returnValue=''; }
+  });
+  initSplitter();
+
+  if(!restoreDrafts()){
+    const [n,c]=EXAMPLES[0]; const t=newTab({name:n,content:c}); S.activeId=t.id;
+  }
+  loadEditorFromTab(); renderLayout(); renderTabs(); renderEditorMeta(); renderToolbar(); renderBanner();
+
+  (async()=>{
+    try{ const s=await idb.get('settings'); if(s) S.settings={...DEFAULT_SETTINGS,...s}; }catch{}
+    try{ const hs=await idb.get('handles'); if(Array.isArray(hs)) S.remembered=hs.filter(r=>r&&r.handle).map(r=>({name:r.name||r.handle.name,handle:r.handle}));
+         else { const r=await idb.get('lastHandle'); if(r&&r.handle) S.remembered=[{name:r.name||r.handle.name,handle:r.handle}]; } }catch{}
+    applyFont(); renderPanel();
+  })();
+  if(!S.fsaSupported) log('warn','This browser does not support the folder picker (File System Access API). Python will run, but you cannot connect a drive folder. Use Microsoft Edge or Google Chrome.');
+  startPython();
+}
+window.addEventListener('error',e=>{ try{ log('bad','Unexpected page error: '+e.message); }catch{} });
+window.addEventListener('unhandledrejection',e=>{ try{ log('bad','Unexpected error: '+(e.reason?.message||e.reason)); }catch{} });
+window.__atlas = {S}; // read-only handle for debugging in the browser console
+init();
+})();
+</script>
+</body>
+</html>
